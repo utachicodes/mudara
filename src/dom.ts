@@ -1,0 +1,374 @@
+import {
+  createOwner,
+  effect,
+  onCleanup,
+  untrack,
+  type Dispose,
+} from "./reactivity.js";
+
+export type { Dispose } from "./reactivity.js";
+export {
+  reactive,
+  state,
+  computed,
+  batch,
+  effect,
+  untrack,
+  onCleanup,
+  createOwner,
+  toRaw,
+  isReactive,
+  type Computed,
+} from "./reactivity.js";
+
+export type Child =
+  | Node
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | (() => unknown)
+  | Child[];
+
+export type Props = Record<string, unknown>;
+
+export type Component<P extends Props = Props> = (
+  props: P,
+  children: Child[],
+) => Child;
+
+function toText(value: unknown): string {
+  if (value === null || value === undefined || typeof value === "boolean") return "";
+  return String(value);
+}
+
+function isTextValue(value: unknown): boolean {
+  return (
+    value === null ||
+    value === undefined ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  );
+}
+
+function appendChild(parent: Node, child: Child): void {
+  if (child === null || child === undefined || typeof child === "boolean") return;
+  if (Array.isArray(child)) {
+    for (const nested of child) appendChild(parent, nested);
+    return;
+  }
+  if (typeof child === "function") {
+    parent.appendChild(dynamicChild(child as () => unknown));
+    return;
+  }
+  if (child instanceof Node) {
+    parent.appendChild(child);
+    return;
+  }
+  parent.appendChild(document.createTextNode(String(child)));
+}
+
+function normalizeNode(value: unknown): Node {
+  if (value instanceof Node) return value;
+  if (typeof value === "function") return normalizeNode((value as () => unknown)());
+  if (Array.isArray(value)) {
+    const fragment = document.createDocumentFragment();
+    appendChild(fragment, value as Child);
+    return fragment;
+  }
+  return document.createTextNode(toText(value));
+}
+
+function normalizeSingle(value: unknown): Node {
+  const node = normalizeNode(value);
+  if (node instanceof DocumentFragment) {
+    const wrapper = document.createElement("span");
+    wrapper.style.display = "contents";
+    wrapper.appendChild(node);
+    return wrapper;
+  }
+  return node;
+}
+
+function dynamicChild(fn: () => unknown): Node {
+  const anchor = document.createTextNode("");
+  const holder = document.createDocumentFragment();
+  holder.appendChild(anchor);
+
+  let current: Node | undefined;
+  let currentText: Text | undefined;
+  let disposeBranch: Dispose | undefined;
+
+  effect(() => {
+    onCleanup(() => {
+      disposeBranch?.();
+      disposeBranch = undefined;
+      current?.parentNode?.removeChild(current);
+      current = undefined;
+      currentText = undefined;
+    });
+
+    const value = fn();
+    if (currentText && isTextValue(value)) {
+      currentText.data = toText(value);
+      return;
+    }
+
+    const created = createOwner(() => untrack(() => normalizeSingle(value)));
+    disposeBranch = created.dispose;
+    const node = created.result;
+    currentText = isTextValue(value) && node instanceof Text ? node : undefined;
+    if (isTextValue(value) && currentText) currentText.data = toText(value);
+    anchor.before(node);
+    current = node;
+  });
+
+  return holder;
+}
+
+export function Fragment(_props: Props, children: Child[]): Node {
+  const fragment = document.createDocumentFragment();
+  for (const child of children) appendChild(fragment, child);
+  return fragment;
+}
+
+function isPropsObject(value: unknown): value is Props {
+  if (typeof value !== "object" || value === null) return false;
+  if (value instanceof Node || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value) as unknown;
+  return proto === Object.prototype || proto === null;
+}
+
+function attributeName(name: string): string {
+  if (name === "className") return "class";
+  if (name === "htmlFor") return "for";
+  return name;
+}
+
+function applyProp(element: Element, name: string, value: unknown): void {
+  const attr = attributeName(name);
+  if (attr === "style" && typeof value === "object" && value !== null && !(value instanceof Node)) {
+    const style = (element as HTMLElement).style;
+    for (const [key, styleValue] of Object.entries(value as Record<string, unknown>)) {
+      if (styleValue === null || styleValue === undefined) continue;
+      style.setProperty(
+        key.startsWith("--") ? key : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+        String(styleValue),
+      );
+    }
+    return;
+  }
+  if (attr === "dataset" && typeof value === "object" && value !== null) {
+    const dataset = (element as HTMLElement).dataset;
+    for (const [key, datasetValue] of Object.entries(value as Record<string, unknown>)) {
+      dataset[key] = String(datasetValue ?? "");
+    }
+    return;
+  }
+  if (
+    (attr === "value" || attr === "checked" || attr === "selected") &&
+    attr in element
+  ) {
+    try {
+      (element as unknown as Record<string, unknown>)[attr] = value ?? "";
+      return;
+    } catch {
+      // Fall through to attribute handling.
+    }
+  }
+  if (value === null || value === undefined || value === false) {
+    element.removeAttribute(attr);
+  } else if (value === true) {
+    element.setAttribute(attr, "");
+  } else {
+    element.setAttribute(attr, String(value));
+  }
+}
+
+function applyProps(element: Element, props: Props): void {
+  for (const [rawName, value] of Object.entries(props)) {
+    if (rawName === "key") continue;
+    const eventMatch = /^on([A-Za-z]+)$/.exec(rawName);
+    if (eventMatch && typeof value === "function") {
+      element.addEventListener(
+        eventMatch[1].toLowerCase(),
+        value as EventListener,
+      );
+      continue;
+    }
+    if (typeof value === "function") {
+      const getter = value as () => unknown;
+      effect(() => {
+        applyProp(element, rawName, getter());
+      });
+      continue;
+    }
+    applyProp(element, rawName, value);
+  }
+}
+
+export function h(
+  tag: string | Component,
+  propsOrChild?: Props | Child | null,
+  ...restChildren: Child[]
+): Node {
+  let props: Props | undefined;
+  const children: Child[] = [...restChildren];
+  if (isPropsObject(propsOrChild)) {
+    props = propsOrChild;
+  } else if (propsOrChild !== undefined && propsOrChild !== null) {
+    children.unshift(propsOrChild as Child);
+  }
+
+  if (typeof tag === "function") {
+    const result = (tag as Component)(props ?? {}, children);
+    return normalizeNode(result);
+  }
+
+  const element = document.createElement(tag);
+  if (props) applyProps(element, props);
+  for (const child of children) appendChild(element, child);
+  return element;
+}
+
+/** Dynamic text node. The getter is tracked; only the text changes. */
+export function text(value: unknown): Text {
+  if (typeof value === "function") {
+    const node = document.createTextNode("");
+    effect(() => {
+      node.data = toText((value as () => unknown)());
+    });
+    return node;
+  }
+  return document.createTextNode(toText(value));
+}
+
+/**
+ * Render `render()` when the condition is truthy, otherwise `fallback()`.
+ * The condition is tracked; each branch owns (and disposes) its effects.
+ */
+export function when(
+  condition: () => unknown,
+  render: () => Child,
+  fallback?: () => Child,
+): Node {
+  return dynamicChild(() =>
+    condition() ? render : fallback ? fallback : null,
+  );
+}
+
+interface EachEntry {
+  item: unknown;
+  index: number;
+  node: Node;
+  dispose: Dispose;
+}
+
+/**
+ * Keyed list rendering. Existing rows are reused while their item reference
+ * is stable; new, removed, or replaced items dispose their previous branch.
+ */
+export function each<T>(
+  items: () => Iterable<T> | null | undefined,
+  renderItem: (item: T, index: number) => Child,
+  keyFn?: (item: T, index: number) => unknown,
+): Node {
+  const anchor = document.createTextNode("");
+  const holder = document.createDocumentFragment();
+  holder.appendChild(anchor);
+  const entries = new Map<unknown, EachEntry>();
+
+  const removeEntry = (entry: EachEntry): void => {
+    entry.dispose();
+    entry.node.parentNode?.removeChild(entry.node);
+  };
+
+  effect(() => {
+    onCleanup(() => {
+      for (const entry of entries.values()) removeEntry(entry);
+      entries.clear();
+    });
+
+    const list = Array.from(items() ?? []);
+    const seen = new Set<unknown>();
+    const ordered: EachEntry[] = [];
+
+    list.forEach((item, index) => {
+      const key = keyFn ? keyFn(item, index) : typeof item === "object" && item !== null ? item : index;
+      seen.add(key);
+      let entry = entries.get(key);
+      if (entry && (entry.item !== item || entry.index !== index)) {
+        removeEntry(entry);
+        entries.delete(key);
+        entry = undefined;
+      }
+      if (!entry) {
+        const created = createOwner(() =>
+          untrack(() => normalizeSingle(renderItem(item, index))),
+        );
+        entry = { item, index, node: created.result, dispose: created.dispose };
+        entries.set(key, entry);
+      }
+      ordered.push(entry);
+    });
+
+    for (const [key, entry] of [...entries]) {
+      if (!seen.has(key)) {
+        removeEntry(entry);
+        entries.delete(key);
+      }
+    }
+
+    for (const entry of ordered) anchor.before(entry.node);
+  });
+
+  return holder;
+}
+
+/** Two-way binding for text-like inputs: `bindValue(state, "name")`. */
+export function bindValue<T extends object, K extends keyof T>(
+  target: T,
+  key: K,
+): Props {
+  return {
+    value: () => target[key],
+    onInput: (event: Event) => {
+      (target as Record<K, unknown>)[key] = (event.target as HTMLInputElement).value;
+    },
+    onChange: (event: Event) => {
+      (target as Record<K, unknown>)[key] = (event.target as HTMLInputElement).value;
+    },
+  };
+}
+
+/** Two-way binding for checkboxes: `bindChecked(state, "done")`. */
+export function bindChecked<T extends object, K extends keyof T>(
+  target: T,
+  key: K,
+): Props {
+  return {
+    checked: () => Boolean(target[key]),
+    onChange: (event: Event) => {
+      (target as Record<K, unknown>)[key] = (event.target as HTMLInputElement).checked;
+    },
+  };
+}
+
+export function mount(
+  target: Element,
+  render: () => Child,
+): Dispose {
+  target.replaceChildren();
+  const created = createOwner(() => {
+    appendChild(target, untrack(render));
+  });
+  let disposed = false;
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    created.dispose();
+    target.replaceChildren();
+  };
+}
