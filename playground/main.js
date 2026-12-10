@@ -239,10 +239,10 @@ document.querySelectorAll("[data-copy]").forEach((copyButton) => {
   copyButton.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(copyButton.dataset.copy);
-      copyButton.textContent = "copied";
+      copyButton.textContent = "Copied";
       copyStatus.textContent = "Local setup command copied to clipboard.";
     } catch {
-      copyButton.textContent = "select text";
+      copyButton.textContent = "Select text";
       copyStatus.textContent = "Copy failed. Select the command and copy it manually.";
     }
     setTimeout(() => {
