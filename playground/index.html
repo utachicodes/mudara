@@ -3,30 +3,168 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mudara playground: UI for AI-generated interfaces</title>
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#07080c" />
+    <meta
+      name="description"
+      content="Mudara is a small TypeScript runtime for AI-generated interfaces: plain mutable state, guarded components, and a UX audit."
+    />
+    <title>Mudara: UI that AI writes, and still looks right</title>
+    <link rel="icon" type="image/svg+xml" href="/playground/favicon.svg" />
     <link rel="stylesheet" href="/dist/styles.css" />
     <link rel="stylesheet" href="/playground/styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#demo">Skip to the live demo</a>
+
     <header class="site-header">
-      <div>
-        <p class="brand">Mudara</p>
-        <p class="tagline">Plain mutation. Guarded components. Auditable UX.</p>
+      <div class="site-header__inner">
+        <a class="logo" href="#top" aria-label="Mudara home">
+          <svg class="logo__mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+            <defs>
+              <linearGradient id="logo-g" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#7c6cff" />
+                <stop offset="1" stop-color="#22d3ee" />
+              </linearGradient>
+            </defs>
+            <rect width="32" height="32" rx="9" fill="url(#logo-g)" />
+            <path d="M9 22V11l7 7 7-7v11" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="logo__word">mudara</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#why">Why</a>
+          <a href="#code">Code</a>
+          <a href="#broken">Broken UI</a>
+          <a class="site-nav__gh" href="https://github.com/utachicodes/mudara">GitHub</a>
+          <span class="md-badge md-badge--success">v0.1.0</span>
+        </nav>
       </div>
-      <span class="md-badge md-badge--success">Client v0.1</span>
     </header>
 
-    <main class="layout">
-      <section aria-labelledby="demo-title">
-        <h1 id="demo-title" class="md-heading md-text--2xl">Live generated UI</h1>
-        <p class="md-text md-text--muted intro">
-          This panel is ordinary JavaScript using Mudara primitives. State is a
-          plain mutable object: no <code>.value</code>, no new file extension.
-        </p>
-        <div id="app" class="demo-shell"></div>
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__copy">
+          <p class="eyebrow">Plain mutation. Guarded components. Auditable UX.</p>
+          <h1 id="hero-title" class="hero__title">
+            UI that AI writes, <span class="grad">and still looks right.</span>
+          </h1>
+          <p class="hero__lead">
+            A small TypeScript runtime for generated interfaces. Mutate plain
+            state, build with guarded components, and let the audit catch what
+            slips through.
+          </p>
+          <div class="hero__actions">
+            <a class="md-button md-button--primary cta" href="#demo">Try it live</a>
+            <a class="md-button md-button--secondary cta" href="https://github.com/utachicodes/mudara">Star on GitHub</a>
+          </div>
+          <div class="install">
+            <code class="install__cmd"><span aria-hidden="true">$ </span>npm install mudara</code>
+            <button id="copy-install" class="install__copy" type="button" data-copy="npm install mudara">
+              Copy
+            </button>
+          </div>
+          <p id="copy-status" class="sr-only" aria-live="polite"></p>
+        </div>
 
-        <details class="broken-panel">
-          <summary>Intentionally broken AI-style markup</summary>
+        <div id="demo" class="window" role="group" aria-label="Live Mudara demo">
+          <div class="window__bar">
+            <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="window__title">tasks.js</span>
+            <span class="window__live"><i aria-hidden="true"></i>Live</span>
+          </div>
+          <div id="app" class="window__app"></div>
+          <div class="audit-bar">
+            <div class="audit-bar__head">
+              <span class="audit-bar__title">UX audit</span>
+              <div class="audit-actions">
+                <button id="audit-demo" class="md-button md-button--primary" type="button">
+                  Audit this demo
+                </button>
+                <button id="audit-broken" class="md-button md-button--secondary" type="button">
+                  Audit broken UI
+                </button>
+              </div>
+            </div>
+            <ul id="audit-results" class="audit-results" aria-live="polite">
+              <li class="audit-results__empty">Run an audit to see results here.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Mudara at a glance">
+        <p><strong>0</strong><span>.value wrappers</span></p>
+        <p><strong>44px</strong><span>reserved for the chevron</span></p>
+        <p><strong>12</strong><span>audit rules</span></p>
+        <p><strong>0</strong><span>dependencies</span></p>
+      </section>
+
+      <section id="why" class="section" aria-labelledby="why-title">
+        <h2 id="why-title" class="section__title">Generated UI breaks in the same few ways.</h2>
+        <p class="section__lead">
+          Mudara fixes them in the components, then checks the rest.
+        </p>
+        <div class="grid">
+          <article class="card">
+            <span class="card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </span>
+            <h3>Plain mutation</h3>
+            <p>State is a plain object. Write <code>ui.count++</code> and only the text that reads it updates.</p>
+          </article>
+          <article class="card">
+            <span class="card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg>
+            </span>
+            <h3>Guarded components</h3>
+            <p>Dropdowns reserve room for the chevron, controls hit 44px, and labels are required.</p>
+          </article>
+          <article class="card">
+            <span class="card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" /></svg>
+            </span>
+            <h3>A built-in audit</h3>
+            <p><code>auditUI()</code> flags off-scale type, missing labels, skipped headings, and low contrast.</p>
+          </article>
+          <article class="card">
+            <span class="card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>
+            </span>
+            <h3>No new syntax</h3>
+            <p>Plain TypeScript. No compiler step and no new file extension to teach your model.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="code" class="section" aria-labelledby="code-title">
+        <h2 id="code-title" class="section__title">This is the whole demo.</h2>
+        <p class="section__lead">The panel above is built from this code.</p>
+        <pre class="code-block"><code><span class="c">// Plain state. Mutate it directly.</span>
+<span class="k">const</span> ui = <span class="f">state</span>({
+  filter: <span class="s">"all"</span>,
+  todos: [{ id: <span class="n">1</span>, text: <span class="s">"Ship v0.1"</span>, done: <span class="k">false</span> }],
+});
+
+<span class="c">// A guarded dropdown. The chevron can never collide with the text.</span>
+<span class="f">Select</span>({
+  id: <span class="s">"filter"</span>,
+  value: () =&gt; ui.filter,
+  onChange: (e) =&gt; { ui.filter = e.target.value; },
+  options: [
+    { value: <span class="s">"all"</span>, label: <span class="s">"All tasks"</span> },
+    { value: <span class="s">"open"</span>, label: <span class="s">"Open tasks"</span> },
+  ],
+});</code></pre>
+      </section>
+
+      <section id="broken" class="section" aria-labelledby="broken-title">
+        <h2 id="broken-title" class="section__title">And this is what the audit catches.</h2>
+        <p class="section__lead">
+          Intentionally broken, AI-style markup. Use <strong>Audit broken UI</strong>
+          in the demo panel at the top of the page.
+        </p>
+        <div class="broken-panel">
           <div id="broken-example">
             <h1>Report</h1>
             <h3 style="font-family: Papyrus; font-size: 15px">
@@ -41,64 +179,20 @@
             <button type="button" style="height: 24px; outline: none">Go</button>
             <p style="font-size: 13.5px">This text sits outside the type scale.</p>
           </div>
-        </details>
+        </div>
       </section>
 
-      <aside class="side-column" aria-label="Generated code and UX audit">
-        <section class="panel" aria-labelledby="code-title">
-          <h2 id="code-title" class="md-heading md-text--lg">Generated code</h2>
-          <pre class="code-block"><code>const ui = state({
-  filter: "all",
-  todos: [{ id: 1, text: "Ship v0.1", done: false }],
-});
-
-Select({
-  id: "filter",
-  value: () => ui.filter,
-  onChange: (e) => { ui.filter = e.target.value; },
-  options: [
-    { value: "all", label: "All tasks" },
-    { value: "open", label: "Open tasks" },
-  ],
-});</code></pre>
-        </section>
-
-        <section class="panel" aria-labelledby="audit-title">
-          <h2 id="audit-title" class="md-heading md-text--lg">UX audit</h2>
-          <p class="md-text md-text--sm md-text--muted">
-            Checks the type scale, fonts, em dashes, labels, targets, heading
-            order, contrast, and dropdown arrow spacing.
-          </p>
-          <div class="audit-actions">
-            <button id="audit-demo" class="md-button md-button--primary" type="button">
-              Audit live demo
-            </button>
-            <button id="audit-broken" class="md-button md-button--secondary" type="button">
-              Audit broken example
-            </button>
-          </div>
-          <ul id="audit-results" class="audit-results" aria-live="polite">
-            <li class="md-text md-text--sm md-text--muted">No audit run yet.</li>
-          </ul>
-        </section>
-
-        <section class="panel" aria-labelledby="rules-title">
-          <h2 id="rules-title" class="md-heading md-text--lg">Rules baked in</h2>
-          <ul class="rules-list md-text md-text--sm">
-            <li>One sans font stack and one type scale.</li>
-            <li>Select reserves 44px so text never collides with the chevron.</li>
-            <li>Visible labels. Placeholder text is never the label.</li>
-            <li>Primary controls are at least 40px tall.</li>
-            <li>Focus stays visible. Headings do not skip levels.</li>
-            <li>Copy avoids em dashes.</li>
-          </ul>
-        </section>
-      </aside>
+      <section class="final" aria-labelledby="final-title">
+        <h2 id="final-title" class="final__title">Your interface should look designed. Your code should stay plain.</h2>
+        <div class="hero__actions">
+          <a class="md-button md-button--primary cta" href="#top">Back to the demo</a>
+          <a class="md-button md-button--secondary cta" href="https://github.com/utachicodes/mudara">View source</a>
+        </div>
+      </section>
     </main>
 
-    <footer class="site-footer md-text md-text--sm md-text--muted">
-      Mudara v0.1: browser runtime, guarded primitives, design tokens, and audit.
-      No SSR yet.
+    <footer class="site-footer">
+      <p>MIT licensed. Mudara v0.1: browser runtime, guarded primitives, design tokens, and audit. No SSR yet.</p>
     </footer>
     <script type="module" src="/playground/main.js"></script>
   </body>

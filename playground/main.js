@@ -195,3 +195,24 @@ document.getElementById("audit-broken").addEventListener("click", () => {
     "Pass. No violations found.",
   );
 });
+
+const copyButton = document.getElementById("copy-install");
+const copyStatus = document.getElementById("copy-status");
+copyButton.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(copyButton.dataset.copy);
+    copyButton.textContent = "Copied";
+    copyStatus.textContent = "Install command copied to clipboard.";
+  } catch {
+    copyButton.textContent = "Press Cmd+C";
+    copyStatus.textContent = "Copy failed. Select the command and copy it manually.";
+  }
+  setTimeout(() => {
+    copyButton.textContent = "Copy";
+  }, 1800);
+});
+
+document.querySelector('a.cta[href="#demo"]').addEventListener("click", (event) => {
+  event.preventDefault();
+  document.getElementById("new-task").focus();
+});
