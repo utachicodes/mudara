@@ -9,6 +9,8 @@ Make AI-generated web interfaces hold up.
 
 Mudara is a guardrail layer for AI-generated UI. It combines plain mutable state, guarded components, design tokens, and a UX audit that flags the mistakes generated interfaces repeat.
 
+The goal is a closed loop: an agent generates a screen, renders it, audits it, fixes the reported issues, and reruns until it passes. Mudara's browser runtime is the reference implementation today. The audit is designed to travel into terminals, editors, CI, and other frameworks.
+
 ## Who Mudara helps
 
 - Developers using coding agents to build dashboards, forms, internal tools, and widgets.
@@ -18,6 +20,16 @@ Mudara is a guardrail layer for AI-generated UI. It combines plain mutable state
 ## Positioning
 
 Mudara is not a bundler, CSS engine, JavaScript runtime, or full-stack framework. Those tools compile, process, serve, and render applications. Mudara focuses on the generated interface itself: consistent components, measurable UX rules, and audit feedback that a developer or coding agent can act on.
+
+## The agent loop
+
+1. Generate a screen with guarded primitives and design tokens.
+2. Render it in a real browser.
+3. Audit the rendered result.
+4. Fix reported issues from structured evidence.
+5. Rerun the audit until it passes.
+
+The runtime, primitives, and in-browser audit exist today. The CLI, autofixes, agent skill, MCP server, and framework integrations are tracked in the roadmap below.
 
 ## What ships today
 
@@ -181,14 +193,41 @@ Import `mudara/styles.css` once to load the tokens and primitive styles.
 
 ## Roadmap
 
-Mudara is moving from a single runtime toward a cross-framework guardrail layer:
+Mudara is moving from a single runtime toward a cross-framework guardrail layer. Each item is tracked as a GitHub issue.
 
-1. Publish a public corpus of generated-UI failures and benchmarks.
-2. Add safe autofixes for common audit issues.
-3. Add a CLI with stable JSON output for CI and coding agents.
-4. Add Vite and ESLint integrations.
-5. Add React, Vue, and Svelte source adapters.
-6. Add SSR and hydration to the runtime.
+### Foundation
+
+- Publish a broken generated-UI fixture corpus (#1)
+- Benchmark audit precision and recall (#2)
+- Add layout geometry checks for overlap, clipping, and overflow (#3)
+- Enrich issues with expected values, observed values, bounding boxes, and fix hints (#4)
+- Publish Mudara to npm and verify the install path (#7)
+
+### Agent workflow
+
+- Add safe autofixes for common audit issues (#5)
+- Add a `mudara audit` CLI with JSON and Markdown reports (#6)
+- Ship an agent skill and setup guide (#8)
+- Add an MCP server for audit and fix tools (#9)
+- Add `mudara init` scaffolding (#10)
+- Add CI reporting for Mudara audits (#13)
+
+### Ecosystem
+
+- Add a Vite plugin (#11)
+- Add an ESLint plugin for generated UI source rules (#12)
+- Add React, Vue, and Svelte adapters and templates (#14)
+- Define a constrained UI spec format for generated screens (#15)
+- Support team custom rules and design token configuration (#16)
+- Add a browser DevTools panel (#20)
+- Build an example gallery with one-click audited templates (#21)
+- Add contributor, RFC, and community health foundations (#22)
+
+### Runtime depth
+
+- Publish runtime benchmarks against Solid, Ripple, and React (#17)
+- Spike a compiler transform for bare local reactivity (#18)
+- Add SSR and hydration (#19)
 
 ## Status and limitations
 
@@ -200,7 +239,7 @@ Current limitations:
 - Primitive values live in a reactive object, such as `ui.count`.
 - The compiler transform for bare local variables is planned.
 - Contrast checks run when computed colors are available in the browser.
-- Cross-framework source adapters, CLI, and autofixes are on the roadmap, not shipped yet.
+- Cross-framework source adapters, CLI, autofixes, layout geometry checks, agent skill, MCP server, and `mudara init` are on the roadmap, not shipped yet.
 
 ## Development
 
