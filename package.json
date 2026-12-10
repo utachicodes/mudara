@@ -1,7 +1,7 @@
 {
   "name": "mudara",
   "version": "0.1.0",
-  "description": "Plain-mutation reactive UI for AI-generated interfaces. No .value, no new file extension.",
+  "description": "UX guardrails for AI-generated interfaces: guarded primitives, design tokens, plain mutable state, and an audit. No .value.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -9,7 +9,9 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -18,16 +20,21 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build-assets.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs",
+    "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs test/package.test.mjs",
     "dev": "npm run build && node scripts/dev.mjs",
     "prepublishOnly": "npm run build && npm run test",
     "build:site": "npm run build && node scripts/build-site.mjs"
   },
   "keywords": [
     "ui",
-    "framework",
-    "reactive",
-    "ai-generated-ui"
+    "ux",
+    "accessibility",
+    "design-tokens",
+    "ui-components",
+    "ai-generated-ui",
+    "developer-tools",
+    "linting",
+    "typescript"
   ],
   "license": "MIT",
   "engines": {
