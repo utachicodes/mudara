@@ -20,7 +20,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs",
     "dev": "npm run build && node scripts/dev.mjs",
-    "prepublishOnly": "npm run build && npm run test"
+    "prepublishOnly": "npm run build && npm run test",
+    "build:site": "npm run build && node scripts/build-site.mjs"
   },
   "keywords": [
     "ui",
