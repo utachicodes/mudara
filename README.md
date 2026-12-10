@@ -5,43 +5,64 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue)](https://www.typescriptlang.org)
 [![Node](https://img.shields.io/badge/Node-%3E%3D22-green)](https://nodejs.org)
 
-Plain mutation UI for AI-generated interfaces. No `.value`. No new file extension.
+Make AI-generated web interfaces hold up.
 
-Mudara is a small TypeScript runtime with three parts:
+Mudara is a guardrail layer for AI-generated UI. It combines plain mutable state, guarded components, design tokens, and a UX audit that flags the mistakes generated interfaces repeat.
 
-1. Deep reactive state you mutate directly.
-2. Guarded UI primitives and design tokens that prevent common layout mistakes.
-3. A UX audit that flags problems AI-generated interfaces repeat.
+## Who Mudara helps
 
-## Why Mudara
+- Developers using coding agents to build dashboards, forms, internal tools, and widgets.
+- Small teams that need interactive browser UI without designing every control from scratch.
+- End users, indirectly, through clearer labels, visible focus, readable type, and reliable controls.
 
-AI-generated UI often looks plausible at first glance and fails in details:
+## Positioning
+
+Mudara is not a bundler, CSS engine, JavaScript runtime, or full-stack framework. Those tools compile, process, serve, and render applications. Mudara focuses on the generated interface itself: consistent components, measurable UX rules, and audit feedback that a developer or coding agent can act on.
+
+## What ships today
+
+| Area | Current state |
+| --- | --- |
+| Runtime | Browser runtime with deep reactive state, effects, computed values, conditional rendering, keyed lists, and form bindings |
+| Components | Guarded primitives for buttons, inputs, selects, checkboxes, fields, cards, badges, stacks, text, headings, loading, and empty states |
+| Design tokens | One font stack, one spacing scale, one type scale, light and dark surfaces, and visible focus styles |
+| Audit | `auditUI()` inspects rendered DOM in the browser and returns stable issue codes |
+
+The runtime uses plain TypeScript objects. There is no `.value`, no new file extension, and no framework-specific syntax to learn.
+
+## Why generated UI needs guardrails
+
+AI-generated interfaces often look plausible and fail in details:
 
 - Dropdown text runs under the chevron, or the arrow overlaps the border.
 - Every element uses a different font size or font family.
 - Placeholder text is used as the only label.
-- Buttons are too small to tap reliably.
+- Buttons and inputs are too small to tap reliably.
 - Focus indicators are removed.
 - Heading levels are skipped.
+- Text has low contrast or overflows its container.
 - UI copy contains em dashes.
 
-Mudara fixes these problems in the primitives and tokens, then catches raw markup mistakes with `auditUI()`.
+Mudara prevents many of these problems in its primitives and tokens. The audit catches problems in raw rendered markup.
 
 ## Quick start
 
+Mudara is not published to npm yet. Clone the repository and run the playground locally:
+
 ```sh
+git clone https://github.com/utachicodes/mudara.git
+cd mudara
 npm install
-npm run build
 npm run dev
 ```
 
-Open the playground (the dev server serves `/playground/` and falls back to its `index.html`):
+Open the playground:
 
 ```text
 http://localhost:5173/playground/
 ```
 
-If port 5173 is taken by another project, pick another one:
+If port 5173 is taken, choose another port:
 
 ```sh
 PORT=5199 npm run dev
@@ -158,23 +179,28 @@ Primitives:
 
 Import `mudara/styles.css` once to load the tokens and primitive styles.
 
-## Status
+## Roadmap
 
-Version 0.1 is a browser-only client runtime.
+Mudara is moving from a single runtime toward a cross-framework guardrail layer:
+
+1. Publish a public corpus of generated-UI failures and benchmarks.
+2. Add safe autofixes for common audit issues.
+3. Add a CLI with stable JSON output for CI and coding agents.
+4. Add Vite and ESLint integrations.
+5. Add React, Vue, and Svelte source adapters.
+6. Add SSR and hydration to the runtime.
+
+## Status and limitations
+
+Version 0.1 is a browser-only client runtime. It is not published to npm yet.
 
 Current limitations:
 
 - No SSR or hydration yet.
 - Primitive values live in a reactive object, such as `ui.count`.
-- A compiler transform for bare local variables is planned.
+- The compiler transform for bare local variables is planned.
 - Contrast checks run when computed colors are available in the browser.
-
-## Roadmap
-
-1. Compiler transform for bare local reactivity.
-2. SSR and hydration.
-3. A declarative spec format for model output.
-4. CLI scaffolding and a component registry.
+- Cross-framework source adapters, CLI, and autofixes are on the roadmap, not shipped yet.
 
 ## Development
 

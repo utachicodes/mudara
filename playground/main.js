@@ -202,7 +202,7 @@ copyButton.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(copyButton.dataset.copy);
     copyButton.textContent = "Copied";
-    copyStatus.textContent = "Install command copied to clipboard.";
+    copyStatus.textContent = "Local setup command copied to clipboard.";
   } catch {
     copyButton.textContent = "Press Cmd+C";
     copyStatus.textContent = "Copy failed. Select the command and copy it manually.";

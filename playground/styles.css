@@ -233,12 +233,21 @@ code {
 .install {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
+  min-width: 0;
   gap: var(--md-space-3);
   margin-top: var(--md-space-6);
   padding: var(--md-space-1) var(--md-space-1) var(--md-space-1) var(--md-space-4);
   border: 1px solid var(--md-border-strong);
   border-radius: var(--md-radius);
   background: var(--md-surface);
+}
+
+.install__cmd {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .install__cmd span {

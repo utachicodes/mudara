@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#faf9f6" />
     <meta
       name="description"
-      content="Mudara is a small TypeScript runtime for generated interfaces: plain mutable state, components that protect layout, and a UX audit."
+      content="Mudara is a guardrail layer for AI-generated interfaces: plain mutable state, components that protect layout, design tokens, and a UX audit."
     />
     <title>Mudara: generated UI that holds up</title>
     <link rel="icon" type="image/svg+xml" href="/playground/favicon.svg" />
@@ -40,16 +40,17 @@
         <div class="hero__copy">
           <h1 id="hero-title" class="hero__title">Generated UI that holds up.</h1>
           <p class="hero__lead">
-            Mudara is a small TypeScript runtime. Mutate plain state, build with
-            components that protect your layout, and audit whatever is left.
+            Mudara is a guardrail layer for AI-generated interfaces. Mutate
+            plain state, build with components that protect your layout, then
+            audit the rendered markup.
           </p>
           <div class="hero__actions">
             <a class="md-button md-button--primary cta" href="#demo">Try the demo</a>
             <a class="textlink" href="https://github.com/utachicodes/mudara">Source on GitHub</a>
           </div>
           <div class="install">
-            <code class="install__cmd"><span aria-hidden="true">$ </span>npm install mudara</code>
-            <button id="copy-install" class="install__copy" type="button" data-copy="npm install mudara">
+            <code class="install__cmd"><span aria-hidden="true">$ </span>git clone https://github.com/utachicodes/mudara.git</code>
+            <button id="copy-install" class="install__copy" type="button" data-copy="git clone https://github.com/utachicodes/mudara.git && cd mudara && npm install && npm run dev">
               Copy
             </button>
           </div>
@@ -83,6 +84,11 @@
 
       <section id="how" class="section" aria-labelledby="how-title">
         <h2 id="how-title" class="section__title">How it works</h2>
+        <p class="section__lead">
+          Mudara complements build tools and frameworks. It focuses on the
+          generated interface itself: guarded components, consistent tokens,
+          and audit feedback that people and coding agents can act on.
+        </p>
 
         <div class="row">
           <div class="row__text">
@@ -171,7 +177,7 @@
     </main>
 
     <footer class="site-footer">
-      <p>MIT licensed. Browser runtime, components, design tokens, and audit. No SSR yet.</p>
+      <p>MIT licensed. Guardrail layer for AI-generated interfaces. Browser runtime today, cross-framework integrations on the roadmap. No SSR yet.</p>
       <p><a href="https://github.com/utachicodes/mudara">GitHub</a></p>
     </footer>
     <script type="module" src="/playground/main.js"></script>
