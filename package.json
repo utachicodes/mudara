@@ -1,0 +1,40 @@
+{
+  "name": "mudara",
+  "version": "0.1.0",
+  "description": "Plain-mutation reactive UI for AI-generated interfaces. No .value, no new file extension.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "playground"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-assets.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs",
+    "dev": "npm run build && node scripts/dev.mjs",
+    "prepublishOnly": "npm run build && npm run test"
+  },
+  "keywords": [
+    "ui",
+    "framework",
+    "reactive",
+    "ai-generated-ui"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.6.0"
+  }
+}
