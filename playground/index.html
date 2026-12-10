@@ -3,99 +3,262 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#faf9f6" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05070a" />
     <meta
       name="description"
-      content="Mudara is a guardrail layer for AI-generated interfaces: plain mutable state, components that protect layout, design tokens, and a UX audit."
+      content="Mudara is the UX guardrail layer for the agentic coding era: plain mutable state, guarded components, design tokens, and an audit for generated interfaces."
     />
-    <title>Mudara: generated UI that holds up</title>
+    <title>mudara: the ux guardrail layer for agents</title>
+    <script>document.documentElement.classList.add("reveal-enabled");</script>
     <link rel="icon" type="image/svg+xml" href="/playground/favicon.svg" />
     <link rel="stylesheet" href="/dist/styles.css" />
     <link rel="stylesheet" href="/playground/styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#demo">Skip to the live demo</a>
+    <a class="skip-link" href="#main">skip to content</a>
 
     <header class="site-header">
       <div class="site-header__inner">
         <a class="logo" href="#top" aria-label="Mudara home">
           <svg class="logo__mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-            <rect width="32" height="32" rx="7" fill="#1c1b17" />
-            <path d="M9 22V11l7 7 7-7v11" fill="none" stroke="#faf9f6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            <rect width="32" height="32" fill="#f2f2ed" />
+            <path d="M9 22V11l7 7 7-7v11" fill="none" stroke="#05070a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span class="logo__word">Mudara</span>
+          <span class="logo__word">mudara</span>
         </a>
         <nav class="site-nav" aria-label="Primary">
-          <a href="#how">How it works</a>
-          <a href="#broken">Broken UI</a>
-          <a href="https://github.com/utachicodes/mudara">GitHub</a>
-          <span class="site-nav__version">v0.1.0</span>
+          <a href="#why">[ why ]</a>
+          <a href="#how">[ how ]</a>
+          <a href="#broken">[ audit ]</a>
+          <a href="https://github.com/utachicodes/mudara">[ github ]</a>
         </nav>
+        <span class="site-nav__version">v0.1.0</span>
       </div>
     </header>
 
-    <main id="top">
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero__copy">
-          <h1 id="hero-title" class="hero__title">Generated UI that holds up.</h1>
-          <p class="hero__lead">
-            Mudara is a guardrail layer for AI-generated interfaces. Mutate
-            plain state, build with components that protect your layout, then
-            audit the rendered markup.
-          </p>
-          <div class="hero__actions">
-            <a class="md-button md-button--primary cta" href="#demo">Try the demo</a>
-            <a class="textlink" href="https://github.com/utachicodes/mudara">Source on GitHub</a>
+    <main id="main">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="hero__inner">
+          <p class="eyebrow" data-reveal>[ open source · built for agents ]</p>
+          <h1 id="hero-title" class="hero__title" data-reveal>
+            <span>the ux guardrail layer</span>
+            <span class="hero__title-line--right">for the agentic coding era</span>
+          </h1>
+
+          <div class="hero__meta" data-reveal>
+            <p class="hero__lead">
+              agents got fast. interfaces did not. mudara gives coding agents
+              guarded components, consistent tokens, plain mutable state, and
+              audit feedback they can act on.
+            </p>
+            <div class="hero__actions">
+              <a class="md-button md-button--primary hero__cta" href="#demo">try the live demo</a>
+              <a class="textlink" href="https://github.com/utachicodes/mudara">source on github</a>
+            </div>
           </div>
-          <div class="install">
-            <code class="install__cmd"><span aria-hidden="true">$ </span>git clone https://github.com/utachicodes/mudara.git</code>
-            <button id="copy-install" class="install__copy" type="button" data-copy="git clone https://github.com/utachicodes/mudara.git && cd mudara && npm install && npm run dev">
-              Copy
-            </button>
+
+          <div class="agent-window" data-reveal aria-label="Mudara agent workspace">
+            <div class="agent-window__bar">
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-path">mudara / agent workspace</span>
+              <span class="window-status"><i aria-hidden="true"></i>12 rules loaded</span>
+            </div>
+
+            <div class="agent-window__body">
+              <aside class="explorer" aria-label="Generated files">
+                <p class="explorer__heading">your repo</p>
+                <ul class="explorer__list">
+                  <li class="explorer__folder" aria-hidden="true">▾ generated</li>
+                  <li>
+                    <button
+                      type="button"
+                      class="explorer__file is-active"
+                      data-tab-target="dashboard"
+                      aria-pressed="true"
+                    >
+                      dashboard.ts
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      class="explorer__file"
+                      data-tab-target="audit"
+                      aria-pressed="false"
+                    >
+                      audit.ts
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      class="explorer__file"
+                      data-tab-target="broken"
+                      aria-pressed="false"
+                    >
+                      broken.html
+                    </button>
+                  </li>
+                  <li class="explorer__folder explorer__folder--muted" aria-hidden="true">▸ src</li>
+                </ul>
+                <p class="explorer__note">plain files.<br />your repo.</p>
+              </aside>
+
+              <div class="editor">
+                <div class="editor__tabs" aria-label="Open generated files">
+                  <button
+                    type="button"
+                    class="editor__tab is-active"
+                    data-tab-target="dashboard"
+                    aria-pressed="true"
+                  >
+                    dashboard.ts
+                  </button>
+                  <button
+                    type="button"
+                    class="editor__tab"
+                    data-tab-target="audit"
+                    aria-pressed="false"
+                  >
+                    audit.ts
+                  </button>
+                  <button
+                    type="button"
+                    class="editor__tab"
+                    data-tab-target="broken"
+                    aria-pressed="false"
+                  >
+                    broken.html
+                  </button>
+                </div>
+
+                <div class="editor__panels">
+                  <pre class="editor__panel" data-panel="dashboard" aria-label="dashboard.ts code"><code><span class="cl"><span class="k">import</span> { Field, Select, h, mount, state } <span class="k">from</span> <span class="s">"mudara"</span>;</span><span class="cl"></span><span class="cl"><span class="k">const</span> ui = <span class="f">state</span>({</span><span class="cl">  filter: <span class="s">"all"</span>,</span><span class="cl">  priority: <span class="s">"normal"</span>,</span><span class="cl">  todos: [],</span><span class="cl">});</span><span class="cl"></span><span class="cl"><span class="f">mount</span>(app, () =&gt;</span><span class="cl">  <span class="f">h</span>(<span class="s">"main"</span>, <span class="k">null</span>,</span><span class="cl">    <span class="f">Field</span>({ label: <span class="s">"Priority"</span>, htmlFor: <span class="s">"priority"</span> },</span><span class="cl">      <span class="f">Select</span>({</span><span class="cl">        id: <span class="s">"priority"</span>,</span><span class="cl">        value: () =&gt; ui.priority,</span><span class="cl">        onChange: (e) =&gt; { ui.priority = e.target.value; },</span><span class="cl">        options: [<span class="s">"low"</span>, <span class="s">"normal"</span>, <span class="s">"high"</span>],</span><span class="cl">      })),</span><span class="cl">  ),</span><span class="cl">);</span></code></pre>
+
+                  <pre class="editor__panel" data-panel="audit" aria-label="audit.ts code" hidden><code><span class="cl"><span class="k">import</span> { auditUI } <span class="k">from</span> <span class="s">"mudara"</span>;</span><span class="cl"></span><span class="cl"><span class="k">const</span> issues = <span class="f">auditUI</span>(app);</span><span class="cl"></span><span class="cl"><span class="k">for</span> (<span class="k">const</span> issue <span class="k">of</span> issues) {</span><span class="cl">  console.<span class="f">log</span>(issue.code, issue.severity);</span><span class="cl">  console.<span class="f">log</span>(issue.message, issue.selector);</span><span class="cl">}</span><span class="cl"></span><span class="cl"><span class="c">// select-chevron-space</span></span><span class="cl"><span class="c">// control-label</span></span><span class="cl"><span class="c">// touch-target-size</span></span></code></pre>
+
+                  <pre class="editor__panel" data-panel="broken" aria-label="broken html code" hidden><code><span class="cl"><span class="c">&lt;!-- generated without mudara --&gt;</span></span><span class="cl"><span class="t">&lt;label</span> <span class="a">for</span>=<span class="s">"status"</span><span class="t">&gt;</span>Status<span class="t">&lt;/label&gt;</span></span><span class="cl"><span class="t">&lt;select</span> <span class="a">id</span>=<span class="s">"status"</span> <span class="a">style</span>=<span class="s">"padding-right:4px"</span><span class="t">&gt;</span></span><span class="cl">  <span class="t">&lt;option&gt;</span>Waiting for finance review<span class="t">&lt;/option&gt;</span></span><span class="cl"><span class="t">&lt;/select&gt;</span></span><span class="cl"><span class="t">&lt;input</span> <span class="a">placeholder</span>=<span class="s">"Name only"</span><span class="t">&gt;</span></span><span class="cl"><span class="t">&lt;button</span> <span class="a">style</span>=<span class="s">"height:24px"</span><span class="t">&gt;</span>Go<span class="t">&lt;/button&gt;</span></span></code></pre>
+                </div>
+
+                <div class="editor__foot">
+                  <span>mudara · agent workspace</span>
+                  <span class="editor__foot-pass">audit ready</span>
+                </div>
+              </div>
+
+              <section id="demo" class="preview" aria-label="Live Mudara demo">
+                <div class="preview__bar">
+                  <span>rendered ui</span>
+                  <span class="preview__live"><i aria-hidden="true"></i>live</span>
+                </div>
+                <div id="app" class="window__app"></div>
+                <div class="audit-bar">
+                  <div class="audit-bar__head">
+                    <span class="audit-bar__title">ux audit</span>
+                    <div class="audit-actions">
+                      <button id="audit-demo" class="md-button md-button--primary" type="button">
+                        audit this demo
+                      </button>
+                      <button id="audit-broken" class="md-button md-button--secondary" type="button">
+                        audit broken ui
+                      </button>
+                    </div>
+                  </div>
+                  <ul id="audit-results" class="audit-results" aria-live="polite">
+                    <li class="audit-results__empty">run an audit to see results here.</li>
+                  </ul>
+                </div>
+              </section>
+            </div>
+
+            <div class="terminal-bar">
+              <span class="terminal-bar__prompt" aria-hidden="true">$</span>
+              <code class="terminal-bar__cmd">git clone https://github.com/utachicodes/mudara.git</code>
+              <button
+                id="copy-install"
+                class="terminal-bar__copy"
+                type="button"
+                data-copy="git clone https://github.com/utachicodes/mudara.git && cd mudara && npm install && npm run dev"
+                aria-label="Copy local setup command"
+              >
+                copy
+              </button>
+            </div>
           </div>
           <p id="copy-status" class="sr-only" aria-live="polite"></p>
         </div>
+      </section>
 
-        <div id="demo" class="window" role="group" aria-label="Live Mudara demo">
-          <div class="window__bar">
-            <span class="window__title">Live demo</span>
-            <span class="window__hint">Built with Mudara. Edit it, then audit it.</span>
+      <section id="why" class="section section--why" aria-labelledby="why-title">
+        <div class="section__head section__head--split" data-reveal>
+          <div>
+            <p class="eyebrow">[ why mudara ]</p>
+            <h2 id="why-title" class="section__title">
+              <span>generated ui,</span>
+              <span class="section__title-line--right">held to a standard</span>
+            </h2>
           </div>
-          <div id="app" class="window__app"></div>
-          <div class="audit-bar">
-            <div class="audit-bar__head">
-              <span class="audit-bar__title">UX audit</span>
-              <div class="audit-actions">
-                <button id="audit-demo" class="md-button md-button--primary" type="button">
-                  Audit this demo
-                </button>
-                <button id="audit-broken" class="md-button md-button--secondary" type="button">
-                  Audit broken UI
-                </button>
-              </div>
-            </div>
-            <ul id="audit-results" class="audit-results" aria-live="polite">
-              <li class="audit-results__empty">Run an audit to see results here.</li>
-            </ul>
-          </div>
+          <p class="section__lead section__lead--side">
+            pick the model and the framework. mudara supplies the guarded
+            components, tokens, and checks underneath.
+          </p>
         </div>
+
+        <div class="why-progress" data-reveal aria-hidden="true"><span></span></div>
+
+        <ol class="benefits">
+          <li data-reveal>
+            <p class="benefit__index">[ 001 ]</p>
+            <h3>plain mutation</h3>
+            <p>state is a plain object. mutate it directly. no <code>.value</code>, no setters, no new file extension.</p>
+          </li>
+          <li data-reveal>
+            <p class="benefit__index">[ 002 ]</p>
+            <h3>guarded primitives</h3>
+            <p>selects reserve chevron space. fields get visible labels. controls stay tall enough to tap.</p>
+          </li>
+          <li data-reveal>
+            <p class="benefit__index">[ 003 ]</p>
+            <h3>audit feedback</h3>
+            <p>raw markup gets checked against 12 rules, with stable codes an agent can fix and rerun.</p>
+          </li>
+          <li data-reveal>
+            <p class="benefit__index">[ 004 ]</p>
+            <h3>built for agents</h3>
+            <p>a small predictable api, structured issues, and plain files in your repo. your agent does the rest.</p>
+          </li>
+        </ol>
       </section>
 
       <section id="how" class="section" aria-labelledby="how-title">
-        <h2 id="how-title" class="section__title">How it works</h2>
-        <p class="section__lead">
-          Mudara complements build tools and frameworks. It focuses on the
-          generated interface itself: guarded components, consistent tokens,
-          and audit feedback that people and coding agents can act on.
-        </p>
+        <div class="section__head section__head--center" data-reveal>
+          <p class="eyebrow">[ how it works ]</p>
+          <h2 id="how-title" class="section__title">
+            <span>it works with agents</span>
+            <span>you already have</span>
+          </h2>
+          <p class="section__lead section__lead--center">
+            mudara lives in your repo and in the browser. the agent writes,
+            the primitives constrain, the audit reports, and the agent fixes.
+          </p>
+        </div>
 
-        <div class="row">
+        <ol class="agent-loop" data-reveal aria-label="Agent workflow">
+          <li><span>01</span>prompt</li>
+          <li><span>02</span>generate</li>
+          <li><span>03</span>render</li>
+          <li><span>04</span>audit</li>
+          <li><span>05</span>fix</li>
+        </ol>
+
+        <div class="row" data-reveal>
           <div class="row__text">
-            <h3>State is a plain object</h3>
+            <p class="row__index">[ 001 ]</p>
+            <h3>state is a plain object</h3>
             <p>
-              Mutate it directly. There is no <code>.value</code>, no setter, and
-              no new file extension. Only the text that reads a value updates.
+              mutate it directly. only the text that reads a value updates.
+              nested objects and arrays are deeply reactive.
             </p>
           </div>
           <pre class="code-block"><code><span class="k">const</span> ui = <span class="f">state</span>({ count: <span class="n">0</span> });
@@ -106,13 +269,14 @@
 );</code></pre>
         </div>
 
-        <div class="row">
+        <div class="row" data-reveal>
           <div class="row__text">
-            <h3>Components protect the layout</h3>
+            <p class="row__index">[ 002 ]</p>
+            <h3>components protect layout</h3>
             <p>
-              A select reserves 44px on the right, so text never runs under the
-              chevron. Controls are at least 44px tall and every field needs a
-              visible label.
+              a select reserves 44px on the right, so text never runs under
+              the chevron. controls are at least 44px tall and every field
+              needs a visible label.
             </p>
           </div>
           <pre class="code-block"><code><span class="f">Field</span>(
@@ -129,20 +293,20 @@
 );</code></pre>
         </div>
 
-        <div class="row">
+        <div class="row" data-reveal>
           <div class="row__text">
-            <h3>The audit checks the rest</h3>
+            <p class="row__index">[ 003 ]</p>
+            <h3>the audit checks the rest</h3>
             <p>
-              Raw markup still slips through. <code>auditUI()</code> returns a
-              list of issues, each with a stable code, a severity, and a CSS
-              selector. There are 12 rules, from heading order to contrast.
+              raw markup still slips through. <code>auditUI()</code> returns
+              issues with a stable code, a severity, and a css selector.
             </p>
           </div>
           <pre class="code-block"><code><span class="k">const</span> issues = <span class="f">auditUI</span>(app);
 
 <span class="c">// [{</span>
 <span class="c">//   code: "touch-target-size",</span>
-<span class="c">//   severity: "error",</span>
+<span class="c">//   severity: "warning",</span>
 <span class="c">//   message: "button is 24px tall. Interactive</span>
 <span class="c">//             targets should be at least 40px.",</span>
 <span class="c">//   selector: "button"</span>
@@ -151,34 +315,88 @@
       </section>
 
       <section id="broken" class="section" aria-labelledby="broken-title">
-        <h2 id="broken-title" class="section__title">What the audit catches</h2>
-        <p class="section__lead">
-          This is intentionally broken, AI-style markup. Choose
-          <strong>Audit broken UI</strong> in the demo at the top of the page to
-          see every problem it finds.
-        </p>
-        <div class="broken-panel">
-          <div id="broken-example">
-            <h1>Report</h1>
-            <h3 style="font-family: Papyrus; font-size: 15px">
-              Quarterly results &#8212; draft
-            </h3>
-            <label for="broken-status">Status</label>
-            <select id="broken-status" style="padding-right: 4px; appearance: none">
-              <option>Waiting for the finance team to finish the review</option>
-              <option>Done</option>
-            </select>
-            <input placeholder="Name only, no label" />
-            <button type="button" style="height: 24px; outline: none">Go</button>
-            <p style="font-size: 13.5px">This text sits outside the type scale.</p>
+        <div class="section__head section__head--split" data-reveal>
+          <div>
+            <p class="eyebrow">[ audit ]</p>
+            <h2 id="broken-title" class="section__title">
+              <span>what the audit</span>
+              <span class="section__title-line--right">catches</span>
+            </h2>
+          </div>
+          <p class="section__lead section__lead--side">
+            intentionally broken, ai-style markup. choose
+            <strong>audit broken ui</strong> in the live demo above to see
+            every problem it finds.
+          </p>
+        </div>
+
+        <div class="broken-grid">
+          <div class="broken-window" data-reveal>
+            <div class="broken-window__bar">broken.html · intentionally broken</div>
+            <div id="broken-example" class="broken-example">
+              <h3>Report</h3>
+              <h4 style="font-family: Papyrus; font-size: 15px">
+                Quarterly results &#8212; draft
+              </h4>
+              <label for="broken-status">Status</label>
+              <select id="broken-status" style="padding-right: 4px; appearance: none">
+                <option>Waiting for the finance team to finish the review</option>
+                <option>Done</option>
+              </select>
+              <input placeholder="Name only, no label" />
+              <button type="button" style="height: 24px; outline: none">Go</button>
+              <p style="font-size: 13.5px">This text sits outside the type scale.</p>
+            </div>
+          </div>
+
+          <ul class="rule-list" data-reveal aria-label="Audit rules">
+            <li><code>no-em-dash</code><span>em dashes in copy</span></li>
+            <li><code>font-size-off-scale</code><span>one-off font sizes</span></li>
+            <li><code>font-family-off-scale</code><span>one-off font families</span></li>
+            <li><code>select-chevron-space</code><span>arrow collisions</span></li>
+            <li><code>control-label</code><span>missing visible labels</span></li>
+            <li><code>control-name</code><span>unnamed icon controls</span></li>
+            <li><code>touch-target-size</code><span>targets under 40px</span></li>
+            <li><code>heading-order</code><span>skipped heading levels</span></li>
+            <li><code>focus-outline-removed</code><span>invisible focus</span></li>
+            <li><code>img-alt</code><span>missing alt text</span></li>
+            <li><code>duplicate-id</code><span>broken references</span></li>
+            <li><code>text-contrast</code><span>low contrast text</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="cta" aria-labelledby="cta-title">
+        <div class="cta__inner" data-reveal>
+          <p class="eyebrow">[ get started ]</p>
+          <h2 id="cta-title" class="cta__title">
+            <span>your guardrail layer</span>
+            <span class="cta__title-line--right">starts in your repo</span>
+          </h2>
+          <div class="cta__actions">
+            <code class="cta__cmd">git clone https://github.com/utachicodes/mudara.git</code>
+            <a class="md-button md-button--primary" href="https://github.com/utachicodes/mudara">
+              clone on github
+            </a>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <p>MIT licensed. Guardrail layer for AI-generated interfaces. Browser runtime today, cross-framework integrations on the roadmap. No SSR yet.</p>
-      <p><a href="https://github.com/utachicodes/mudara">GitHub</a></p>
+      <div class="site-footer__brand">
+        <span class="site-footer__word">mudara</span>
+        <p>plain files. guarded ui. auditable results.</p>
+      </div>
+      <nav class="site-footer__nav" aria-label="Footer">
+        <a href="#why">why</a>
+        <a href="#how">how</a>
+        <a href="#broken">audit</a>
+        <a href="https://github.com/utachicodes/mudara">github</a>
+      </nav>
+      <p class="site-footer__note">
+        mit licensed · browser runtime today · cross-framework integrations on the roadmap · no ssr yet
+      </p>
     </footer>
     <script type="module" src="/playground/main.js"></script>
   </body>

@@ -196,23 +196,62 @@ document.getElementById("audit-broken").addEventListener("click", () => {
   );
 });
 
-const copyButton = document.getElementById("copy-install");
-const copyStatus = document.getElementById("copy-status");
-copyButton.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(copyButton.dataset.copy);
-    copyButton.textContent = "Copied";
-    copyStatus.textContent = "Local setup command copied to clipboard.";
-  } catch {
-    copyButton.textContent = "Press Cmd+C";
-    copyStatus.textContent = "Copy failed. Select the command and copy it manually.";
-  }
-  setTimeout(() => {
-    copyButton.textContent = "Copy";
-  }, 1800);
+const tabButtons = document.querySelectorAll("[data-tab-target]");
+const tabPanels = document.querySelectorAll("[data-panel]");
+
+function selectEditorTab(name) {
+  tabButtons.forEach((button) => {
+    const active = button.dataset.tabTarget === name;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  tabPanels.forEach((panel) => {
+    panel.hidden = panel.dataset.panel !== name;
+  });
+}
+
+tabButtons.forEach((button) => {
+  button.addEventListener("click", () => selectEditorTab(button.dataset.tabTarget));
 });
 
-document.querySelector('a.cta[href="#demo"]').addEventListener("click", (event) => {
+const revealObserver =
+  "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add("is-visible");
+            revealObserver.unobserve(entry.target);
+          }
+        },
+        { threshold: 0.12 },
+      )
+    : null;
+
+document.querySelectorAll("[data-reveal]").forEach((element) => {
+  if (revealObserver) revealObserver.observe(element);
+  else element.classList.add("is-visible");
+});
+
+const copyStatus = document.getElementById("copy-status");
+document.querySelectorAll("[data-copy]").forEach((copyButton) => {
+  const originalText = copyButton.textContent;
+  copyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(copyButton.dataset.copy);
+      copyButton.textContent = "copied";
+      copyStatus.textContent = "Local setup command copied to clipboard.";
+    } catch {
+      copyButton.textContent = "select text";
+      copyStatus.textContent = "Copy failed. Select the command and copy it manually.";
+    }
+    setTimeout(() => {
+      copyButton.textContent = originalText;
+    }, 1800);
+  });
+});
+
+document.querySelector('a.hero__cta[href="#demo"]').addEventListener("click", (event) => {
   event.preventDefault();
   document.getElementById("new-task").focus();
 });
