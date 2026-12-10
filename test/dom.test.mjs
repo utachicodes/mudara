@@ -15,11 +15,14 @@ globalThis.Event = window.Event;
 const {
   auditUI,
   bindValue,
+  Button,
   each,
+  Field,
   h,
   mount,
   Select,
   state,
+  TextInput,
   when,
 } = await import("../dist/index.js");
 
@@ -181,4 +184,13 @@ test("audit flags AI-typical UX mistakes", () => {
   assert.ok(codes.includes("select-chevron-space"));
   assert.ok(codes.includes("control-label"));
   assert.ok(codes.includes("img-alt"));
+});
+
+test("primitives accept a single child as well as an array", () => {
+  const field = Field({ label: "Name", htmlFor: "name" }, TextInput({ id: "name" }));
+  const button = Button({}, "Save");
+  const listed = Button({}, ["Save"]);
+  assert.ok(field.querySelector("input#name"));
+  assert.equal(button.textContent, "Save");
+  assert.equal(listed.textContent, "Save");
 });

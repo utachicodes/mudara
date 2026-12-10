@@ -1,5 +1,10 @@
 import { Fragment, h, type Child, type Props } from "./dom.js";
 
+/** Primitives accept one child or an array of children. */
+function toList(children: Child | Child[]): Child[] {
+  return Array.isArray(children) ? children : [children];
+}
+
 type Maybe<T> = T | (() => T);
 
 function resolve<T>(value: Maybe<T> | undefined): T | undefined {
@@ -17,7 +22,7 @@ export interface StackProps extends Props {
   inline?: boolean;
 }
 
-export function Stack(props: StackProps, children: Child[] = []): Node {
+export function Stack(props: StackProps, children: Child | Child[] = []): Node {
   const gap = props.gap ?? "3";
   const gapValue = /^\d+$/.test(gap) ? `var(--md-space-${gap})` : gap;
   return h(
@@ -27,7 +32,7 @@ export function Stack(props: StackProps, children: Child[] = []): Node {
       "data-align": props.align ?? "stretch",
       style: { "--md-stack-gap": gapValue },
     },
-    ...children,
+    ...toList(children),
   );
 }
 
@@ -41,7 +46,7 @@ export interface TextProps extends Props {
   class?: string;
 }
 
-export function Text(props: TextProps, children: Child[] = []): Node {
+export function Text(props: TextProps, children: Child | Child[] = []): Node {
   return h(
     props.as ?? "p",
     {
@@ -53,20 +58,20 @@ export function Text(props: TextProps, children: Child[] = []): Node {
         props.class,
       ),
     },
-    ...children,
+    ...toList(children),
   );
 }
 
 export function Heading(
   props: { level?: 1 | 2 | 3 | 4; size?: TextSize; class?: string },
-  children: Child[] = [],
+  children: Child | Child[] = [],
 ): Node {
   const level = props.level ?? 2;
   const size = props.size ?? (level === 1 ? "xl" : level === 2 ? "lg" : "base");
   return h(
     `h${level}`,
     { class: cx("md-heading", `md-text--${size}`, props.class) },
-    ...children,
+    ...toList(children),
   );
 }
 
@@ -79,7 +84,7 @@ export interface ButtonProps extends Props {
   class?: string;
 }
 
-export function Button(props: ButtonProps, children: Child[] = []): Node {
+export function Button(props: ButtonProps, children: Child | Child[] = []): Node {
   return h(
     "button",
     {
@@ -93,27 +98,27 @@ export function Button(props: ButtonProps, children: Child[] = []): Node {
       disabled: props.disabled,
       onClick: props.onClick,
     },
-    ...children,
+    ...toList(children),
   );
 }
 
 export function Card(
   props: { class?: string },
-  children: Child[] = [],
+  children: Child | Child[] = [],
 ): Node {
-  return h("section", { class: cx("md-card", props.class) }, ...children);
+  return h("section", { class: cx("md-card", props.class) }, ...toList(children));
 }
 
 export function Badge(
   props: { tone?: "neutral" | "success" | "warning" | "danger"; class?: string },
-  children: Child[] = [],
+  children: Child | Child[] = [],
 ): Node {
   return h(
     "span",
     {
       class: cx("md-badge", props.tone && `md-badge--${props.tone}`, props.class),
     },
-    ...children,
+    ...toList(children),
   );
 }
 
@@ -126,7 +131,7 @@ export interface FieldProps {
   class?: string;
 }
 
-export function Field(props: FieldProps, children: Child[] = []): Node {
+export function Field(props: FieldProps, children: Child | Child[] = []): Node {
   const hintId = props.htmlFor ? `${props.htmlFor}-hint` : undefined;
   const errorId = props.htmlFor ? `${props.htmlFor}-error` : undefined;
   return h(
@@ -138,7 +143,7 @@ export function Field(props: FieldProps, children: Child[] = []): Node {
       props.label,
       props.required ? " *" : "",
     ),
-    ...children,
+    ...toList(children),
     props.hint
       ? h("p", { class: "md-field__hint", id: hintId }, props.hint)
       : null,
@@ -236,7 +241,7 @@ export interface SelectProps extends Props {
   class?: string;
 }
 
-export function Select(props: SelectProps, children: Child[] = []): Node {
+export function Select(props: SelectProps, children: Child | Child[] = []): Node {
   const describedBy = props.id
     ? [props.describedBy, `${props.id}-hint`, `${props.id}-error`]
         .filter(Boolean)
@@ -261,7 +266,7 @@ export function Select(props: SelectProps, children: Child[] = []): Node {
       );
     }
   }
-  optionNodes.push(...children);
+  optionNodes.push(...toList(children));
 
   const select = h(
     "select",
@@ -299,7 +304,7 @@ export interface CheckboxProps extends Props {
 
 export function Checkbox(
   props: CheckboxProps,
-  children: Child[] = [],
+  children: Child | Child[] = [],
 ): Node {
   const labelChildren: Child[] = [
     h("input", {
@@ -338,7 +343,7 @@ export function Skeleton(props: { class?: string }): Node {
 
 export function EmptyState(
   props: { title: Child; description?: Child; class?: string },
-  children: Child[] = [],
+  children: Child | Child[] = [],
 ): Node {
   return h(
     "div",
@@ -347,7 +352,7 @@ export function EmptyState(
     props.description
       ? h("p", { class: "md-text--muted md-text--sm" }, props.description)
       : null,
-    ...children,
+    ...toList(children),
   );
 }
 

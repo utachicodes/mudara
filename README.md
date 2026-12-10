@@ -35,10 +35,16 @@ npm run build
 npm run dev
 ```
 
-Open the playground:
+Open the playground (the dev server serves `/playground/` and falls back to its `index.html`):
 
 ```text
 http://localhost:5173/playground/
+```
+
+If port 5173 is taken by another project, pick another one:
+
+```sh
+PORT=5199 npm run dev
 ```
 
 ## Example

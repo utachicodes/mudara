@@ -17,7 +17,8 @@ const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? "/", "http://localhost");
     const path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
-    const file = join(root, path === "/" ? "playground/index.html" : path);
+    const target = path === "/" ? "/playground/" : path;
+    const file = join(root, target.endsWith("/") ? `${target}index.html` : target);
     if (!file.startsWith(root)) throw new Error("Outside root");
     const body = await readFile(file);
     response.writeHead(200, {
