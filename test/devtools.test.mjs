@@ -146,6 +146,20 @@ const highlightBox = (page) =>
     return { x: box.left, y: box.top, width: box.width, height: box.height };
   });
 
+// The page can still be settling (a scroll-in animation, a late font), so wait up to two
+// seconds for the highlight to match the element instead of sampling once.
+async function expectHighlightOn(page, key, message) {
+  let actual;
+  let expected;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    actual = await highlightBox(page);
+    expected = await elementBox(page, key);
+    if (actual && ["x", "y", "width", "height"].every((f) => Math.abs(actual[f] - expected[f]) <= 2)) return;
+    await page.waitForTimeout(50);
+  }
+  assertClose(actual, expected, message);
+}
+
 function assertClose(actual, expected, message) {
   assert.ok(actual, `${message}: no highlight`);
   for (const field of ["x", "y", "width", "height"]) {
@@ -166,7 +180,7 @@ test("selecting an issue highlights its element, and the highlight follows scrol
     await button.click();
     assert.equal(await button.getAttribute("aria-pressed"), "true");
     seen.add(key.split("|")[1]);
-    assertClose(await highlightBox(page), await elementBox(page, key), `issue ${key}`);
+    await expectHighlightOn(page, key, `issue ${key}`);
   }
   assert.ok(seen.size > 1, "different issues point at different elements");
 
@@ -179,12 +193,12 @@ test("selecting an issue highlights its element, and the highlight follows scrol
     const node = document.querySelector("[data-mudara-devtools]").shadowRoot.querySelector(".highlight");
     return Math.abs(node.getBoundingClientRect().top - top) > 50;
   }, before.y);
-  assertClose(await highlightBox(page), await elementBox(page, key), "after scrolling");
+  await expectHighlightOn(page, key, "after scrolling");
 
   // Follow resize.
   await page.setViewportSize({ width: 900, height: 800 });
   await page.waitForTimeout(100);
-  assertClose(await highlightBox(page), await elementBox(page, key), "after resizing");
+  await expectHighlightOn(page, key, "after resizing");
 
   // Select again to clear.
   await rows(page).nth(0).locator("button.issue").click();
