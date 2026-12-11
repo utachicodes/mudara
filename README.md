@@ -253,6 +253,19 @@ Limitations:
 How well the audit finds seeded defects, and how often it is wrong on clean pages, is measured by a benchmark you can rerun with `npm run benchmark`. The latest results, the method, and the known gaps are in [docs/benchmark](docs/benchmark/README.md).
 
 
+## Lint source with ESLint
+
+Catch the same mistakes in source, before anything renders:
+
+```js
+// eslint.config.js
+import mudara from "mudara/eslint";
+
+export default [mudara.configs.recommended];
+```
+
+Six rules cover arbitrary font sizes and families, placeholder-only labels, clickable divs, removed focus outlines, and em dashes in UI copy. They read JSX and Mudara's `h()` calls, map to audit codes where there is one, and autofix only the cases with one right answer. See [docs/eslint.md](docs/eslint.md) for every rule with valid and invalid examples and its limitations.
+
 ## Command line
 
 Audit a rendered page, a URL, or a saved HTML file from a terminal or CI:
