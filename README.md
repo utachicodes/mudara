@@ -263,7 +263,7 @@ npx mudara audit https://staging.example.com --format json --fail-on warning
 ```
 
 It exits 0 when clean, 1 when issues are at or above `--fail-on`, and 2 on a usage or
-runtime error. The JSON report has a versioned schema. See [docs/cli.md](docs/cli.md).
+runtime error. The JSON report has a versioned schema. See [docs/cli.md](docs/cli.md). To gate pull requests, use the GitHub Action in [docs/ci.md](docs/ci.md).
 
 ## API
 
