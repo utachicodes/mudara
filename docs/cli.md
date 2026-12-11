@@ -115,6 +115,8 @@ the job. See [ci.md](ci.md). To call the CLI directly:
 `--markdown-output <file>` writes the Markdown report in the same run as a JSON
 one, so you can gate on JSON and publish Markdown without opening Chrome twice.
 
+To apply the safe fixes, see [fix.md](fix.md).
+
 ## Using it from an agent
 
 Run the audit, read the `fix` of each issue, apply them, and run it again until
