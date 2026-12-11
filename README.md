@@ -29,7 +29,7 @@ Mudara is not a bundler, CSS engine, JavaScript runtime, or full-stack framework
 4. Fix reported issues from structured evidence.
 5. Rerun the audit until it passes.
 
-The runtime, primitives, and in-browser audit exist today. The CLI, autofixes, agent skill, MCP server, and framework integrations are tracked in the roadmap below.
+The runtime, primitives, in-browser audit, and `mudara audit` CLI exist today. Autofixes, agent skill, MCP server, and framework integrations are tracked in the roadmap below.
 
 ## What ships today
 
@@ -233,6 +233,19 @@ Limitations:
 ### Accuracy
 
 How well the audit finds seeded defects, and how often it is wrong on clean pages, is measured by a benchmark you can rerun with `npm run benchmark`. The latest results, the method, and the known gaps are in [docs/benchmark](docs/benchmark/README.md).
+
+
+## Command line
+
+Audit a rendered page, a URL, or a saved HTML file from a terminal or CI:
+
+```sh
+npx mudara audit ./dist/index.html
+npx mudara audit https://staging.example.com --format json --fail-on warning
+```
+
+It exits 0 when clean, 1 when issues are at or above `--fail-on`, and 2 on a usage or
+runtime error. The JSON report has a versioned schema. See [docs/cli.md](docs/cli.md).
 
 ## API
 
