@@ -38,6 +38,7 @@ fonts. That is also why the layout rules (overflow, overlap, clipping) work here
 | `overlay` | `true` | Show the in-page badge and panel. |
 | `terminal` | `true` | Print reports to the dev server terminal. |
 | `maxIssues` | `10` | Most issues printed per page in the terminal. |
+| `config` | unset | Path to a [team config](config.md). Unset looks for `mudara.config.*` in the Vite root; `false` ignores config files. |
 
 An unknown option throws on startup, so a typo fails loudly instead of silently doing
 nothing. Set `MUDARA_DISABLE=1` to turn the plugin off without editing the config.

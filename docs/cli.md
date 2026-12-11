@@ -38,6 +38,8 @@ Several targets run in one browser and produce one report.
 | `--wait <ms>` | 300 | Settle time after the page loads |
 | `--serve <dir>` | see above | Static server root for file targets |
 | `--browser <path>` | `MUDARA_CHROME` | Chrome or Chromium binary |
+| `--config <file>` | | Team config. Without it, `mudara.config.mjs`, `.js`, or `.json` in the current directory is used if present. See [config.md](config.md). |
+| `--no-config` | | Ignore any config file and run the default audit. |
 
 ## Exit codes
 
