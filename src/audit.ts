@@ -57,8 +57,11 @@ export const AUDIT_RULES = [
 
 export type AuditRule = (typeof AUDIT_RULES)[number];
 
-const ALLOWED_FONT_SIZES_PX = new Set([12, 13, 14, 16, 18, 20, 24, 30, 36]);
-const FONT_SIZE_TOKENS: Record<number, string> = {
+/** The type scale, in px. Font sizes outside it are reported. */
+export const TYPE_SCALE_PX: readonly number[] = [12, 13, 14, 16, 18, 20, 24, 30, 36];
+const ALLOWED_FONT_SIZES_PX = new Set(TYPE_SCALE_PX);
+/** Design token for each scale step that has one. */
+export const FONT_SIZE_TOKENS: Readonly<Record<number, string>> = {
   12: "--md-text-xs",
   14: "--md-text-sm",
   16: "--md-text-base",
@@ -67,8 +70,10 @@ const FONT_SIZE_TOKENS: Record<number, string> = {
   24: "--md-text-2xl",
   30: "--md-text-3xl",
 };
-const MIN_TARGET_PX = 40;
-const MIN_SELECT_RIGHT_PADDING_PX = 36;
+/** Smallest height, in px, the touch target rule accepts. */
+export const MIN_TARGET_PX = 40;
+/** Right padding a select needs so text clears the chevron. */
+export const MIN_SELECT_RIGHT_PADDING_PX = 36;
 /** Overflow smaller than this is subpixel rounding, not a bug. */
 const OVERFLOW_TOLERANCE_PX = 1;
 /** Boxes must overlap by at least this much on both axes to count. */
@@ -239,8 +244,24 @@ function snippet(text: string, around: string, radius = 32): string {
  * random fonts, em dashes, dropdown arrows colliding with text or borders,
  * placeholder-only labels, tiny targets, skipped headings, and low contrast.
  */
+/** An issue together with the element it was raised on, when there is one. */
+export interface LocatedIssue {
+  issue: AuditIssue;
+  element?: Element;
+}
+
 export function auditUI(root: Element): AuditIssue[] {
+  return auditWithElements(root).map((located) => located.issue);
+}
+
+/**
+ * Like `auditUI`, but keeps each issue's element. Tools that need to act on the
+ * element, such as the autofixer, use this. Elements are not serializable, so
+ * reports built for people or files should use `auditUI`.
+ */
+export function auditWithElements(root: Element): LocatedIssue[] {
   const issues: AuditIssue[] = [];
+  const located: LocatedIssue[] = [];
   const add = (
     code: string,
     severity: AuditSeverity,
@@ -260,6 +281,7 @@ export function auditUI(root: Element): AuditIssue[] {
     if (box) issue.box = box;
     if (details.fix !== undefined) issue.fix = details.fix;
     issues.push(issue);
+    located.push({ issue, element });
   };
 
   const elements: Element[] = [];
@@ -518,7 +540,7 @@ export function auditUI(root: Element): AuditIssue[] {
 
   auditLayout(root, elements, add);
 
-  return issues;
+  return located;
 }
 
 type AddIssue = (
