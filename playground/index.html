@@ -30,13 +30,13 @@
           </svg>
           <span class="logo__word">Mudara</span>
         </a>
-        <nav class="site-nav" aria-label="Primary">
+        <nav class="site-nav glass" aria-label="Primary">
           <a href="#why">Why</a>
           <a href="#how">How it works</a>
           <a href="#broken">Audit</a>
           <a href="https://github.com/utachicodes/mudara">GitHub</a>
         </nav>
-        <span class="site-nav__version">v0.1.0</span>
+        <span class="site-nav__version glass glass--chip">v0.1.0</span>
       </div>
     </header>
 
@@ -63,8 +63,8 @@
               agent can fix it and try again.
             </p>
             <div class="hero__actions">
-              <a class="md-button md-button--primary hero__cta" href="#demo">Try the live demo</a>
-              <a class="textlink" href="https://github.com/utachicodes/mudara">Source on GitHub</a>
+              <a class="md-button md-button--primary hero__cta glass glass--button glass--tinted" href="#demo">Try the live demo</a>
+              <a class="hero__ghost glass glass--button" href="https://github.com/utachicodes/mudara">Source on GitHub</a>
             </div>
           </div>
 
@@ -72,7 +72,7 @@
             <div class="agent-window__bar">
               <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="window-path">mudara / agent workspace</span>
-              <span class="window-status"><i aria-hidden="true"></i>12 rules loaded</span>
+              <span class="window-status glass glass--chip"><i aria-hidden="true"></i>12 rules loaded</span>
             </div>
 
             <div class="agent-window__body">
@@ -170,7 +170,7 @@
                       <button id="audit-demo" class="md-button md-button--primary" type="button">
                         Audit this demo
                       </button>
-                      <button id="audit-broken" class="md-button md-button--secondary" type="button">
+                      <button id="audit-broken" class="md-button md-button--secondary glass glass--button" type="button">
                         Audit broken UI
                       </button>
                     </div>
@@ -187,7 +187,7 @@
               <code class="terminal-bar__cmd">git clone https://github.com/utachicodes/mudara.git</code>
               <button
                 id="copy-install"
-                class="terminal-bar__copy"
+                class="terminal-bar__copy glass glass--button glass--tinted"
                 type="button"
                 data-copy="git clone https://github.com/utachicodes/mudara.git && cd mudara && npm install && npm run dev"
                 aria-label="Copy local setup command"

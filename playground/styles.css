@@ -1359,3 +1359,217 @@ code {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------------
+   Liquid glass material.
+   The look follows liquidglass.onemorethink.dev (a React and WebGL2 kit),
+   rebuilt in plain CSS for this no-build site: a translucent tint, backdrop
+   blur and saturation, a bright top rim, a dark lower edge, and a specular
+   sheen that follows the pointer on buttons. Code panels stay opaque so
+   text keeps its contrast. Without backdrop-filter, or when the visitor asks
+   for less transparency, every glass surface falls back to a solid panel.
+   ------------------------------------------------------------------------ */
+:root {
+  --glass-tint: rgb(247 239 227 / 0.07);
+  --glass-edge: rgb(247 239 227 / 0.16);
+  --glass-rim: rgb(255 250 240 / 0.34);
+  --glass-blur: 18px;
+  --glass-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.glass {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--glass-edge);
+  background:
+    linear-gradient(180deg, rgb(255 250 240 / 0.1), rgb(255 250 240 / 0.02) 60%),
+    var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%) brightness(1.06);
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%) brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 -1px 1px rgb(0 0 0 / 0.3),
+    inset 0 0 14px rgb(255 250 240 / 0.04),
+    0 10px 30px -12px rgb(0 0 0 / 0.6);
+}
+
+/* Specular sheen. Sits above the tint and below the content. */
+.glass::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    120% 90% at var(--glass-x, 22%) var(--glass-y, 0%),
+    rgb(255 250 240 / 0.16),
+    transparent 55%
+  );
+  content: "";
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.glass--chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.glass--button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--site-text);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 0.45s var(--glass-spring),
+    box-shadow 0.3s ease,
+    background-color 0.3s ease;
+}
+
+.glass--button:hover {
+  --glass-rim: rgb(255 250 240 / 0.5);
+  --glass-tint: rgb(247 239 227 / 0.11);
+  transform: translateY(-1px);
+}
+
+.glass--button:active {
+  transform: scale(0.97);
+  transition-duration: 0.12s;
+}
+
+/* Tinted glass for primary actions: clay, mostly opaque so dark text stays readable. */
+.glass--tinted,
+.md-button.glass--tinted,
+.terminal-bar__copy.glass--tinted {
+  --glass-tint: rgb(224 120 64 / 0.86);
+  --glass-edge: rgb(255 196 150 / 0.5);
+  --glass-rim: rgb(255 232 210 / 0.7);
+  border-color: var(--glass-edge);
+  background:
+    linear-gradient(180deg, rgb(255 240 225 / 0.18), rgb(255 240 225 / 0) 60%),
+    var(--glass-tint);
+  color: #1c1008;
+}
+
+.glass--tinted:hover,
+.md-button.glass--tinted:hover,
+.terminal-bar__copy.glass--tinted:hover {
+  --glass-tint: rgb(242 165 107 / 0.9);
+  background:
+    linear-gradient(180deg, rgb(255 240 225 / 0.22), rgb(255 240 225 / 0) 60%),
+    var(--glass-tint);
+}
+
+.md-button.glass--button:not(.glass--tinted) {
+  background:
+    linear-gradient(180deg, rgb(255 250 240 / 0.1), rgb(255 250 240 / 0.02) 60%),
+    var(--glass-tint);
+  border-color: var(--glass-edge);
+  color: var(--site-text);
+}
+
+.hero__ghost {
+  min-height: 48px;
+  padding: 0 var(--md-space-5);
+  font-family: var(--md-font-mono);
+  font-size: var(--md-text-sm);
+}
+
+.hero__cta.glass,
+.terminal-bar__copy.glass {
+  border-radius: 999px;
+}
+
+/* Header: a glass bar with a floating nav capsule. */
+.site-header {
+  border-bottom-color: rgb(247 239 227 / 0.1);
+  background: rgb(20 16 13 / 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: inset 0 -1px 0 rgb(255 250 240 / 0.05);
+}
+
+.site-nav.glass {
+  padding: 3px;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 -1px 1px rgb(0 0 0 / 0.3),
+    0 6px 20px -10px rgb(0 0 0 / 0.6);
+}
+
+.site-nav.glass a {
+  border-radius: 999px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.site-nav.glass a:hover {
+  background: rgb(255 250 240 / 0.08);
+}
+
+.site-nav__version.glass {
+  justify-self: end;
+}
+
+.window-status.glass {
+  padding: 3px 10px;
+}
+
+@media (max-width: 720px) {
+  .site-nav.glass {
+    padding: 2px;
+  }
+}
+
+/* Fallbacks: solid panels when blur is unavailable or unwanted. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .md-button.glass--button:not(.glass--tinted) {
+    background: var(--panel-3);
+  }
+
+  .site-header {
+    background: rgb(20 16 13 / 0.97);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .md-button.glass--button:not(.glass--tinted) {
+    background: var(--panel-3);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass--tinted,
+  .md-button.glass--tinted,
+  .terminal-bar__copy.glass--tinted {
+    background: var(--blue);
+  }
+
+  .site-header {
+    background: var(--page);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass {
+    --glass-edge: rgb(247 239 227 / 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass--button,
+  .glass--button:hover,
+  .glass--button:active {
+    transform: none;
+    transition: none;
+  }
+}

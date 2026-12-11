@@ -255,3 +255,16 @@ document.querySelector('a.hero__cta[href="#demo"]').addEventListener("click", (e
   event.preventDefault();
   document.getElementById("new-task").focus();
 });
+
+// Glass buttons: move the specular sheen toward the pointer.
+for (const button of document.querySelectorAll(".glass--button")) {
+  button.addEventListener("pointermove", (event) => {
+    const box = button.getBoundingClientRect();
+    button.style.setProperty("--glass-x", `${((event.clientX - box.left) / box.width) * 100}%`);
+    button.style.setProperty("--glass-y", `${((event.clientY - box.top) / box.height) * 100}%`);
+  });
+  button.addEventListener("pointerleave", () => {
+    button.style.removeProperty("--glass-x");
+    button.style.removeProperty("--glass-y");
+  });
+}
