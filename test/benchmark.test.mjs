@@ -23,9 +23,8 @@ test("precision is perfect for every rule that fired", () => {
   }
 });
 
-test("recall holds for defects set inline or in markup", () => {
-  const known = new Set(["font-family-stylesheet", "font-size-stylesheet", "focus-outline-stylesheet"]);
-  for (const row of stats.perMutation.filter((m) => !known.has(m.id))) {
+test("recall is perfect for every mutation, inline or from a stylesheet", () => {
+  for (const row of stats.perMutation) {
     assert.ok(row.seeded >= 2, `${row.id} seeded only ${row.seeded} cases`);
     assert.equal(row.recall, 1, `${row.id} missed a seeded defect`);
   }

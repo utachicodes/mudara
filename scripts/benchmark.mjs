@@ -189,7 +189,7 @@ export function renderReport(observed, stats, notes, templates = []) {
   out();
   out("A seed only counts if it creates a real defect. Each mutation checks the result (a negative margin must actually overlap something, a widened box must actually pass its container) and the runner discards seeds that fail the check, so a miss is the audit's miss and not a bad seed.");
   out();
-  out("Some mutations apply the defect through a stylesheet instead of an inline style. They are separate rows, because the audit reads some properties from inline styles only.");
+  out("Some mutations apply the defect through a stylesheet instead of an inline style. They are separate rows, because the audit reads inline styles and stylesheet rules by different routes.");
   out();
   out("## Results by rule");
   out();

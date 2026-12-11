@@ -3,8 +3,8 @@
   "totals": {
     "templates": 9,
     "cleanCases": 27,
-    "seededCases": 339,
-    "detected": 264,
+    "seededCases": 333,
+    "detected": 333,
     "cleanFalsePositives": 0
   },
   "perRule": [
@@ -31,19 +31,19 @@
     {
       "rule": "font-family-off-scale",
       "seeded": 54,
-      "detected": 27,
-      "missed": 27,
-      "recall": 0.5,
+      "detected": 54,
+      "missed": 0,
+      "recall": 1,
       "falsePositivesClean": 0,
       "falsePositivesCrossTalk": 0,
       "precision": 1
     },
     {
       "rule": "font-size-off-scale",
-      "seeded": 54,
-      "detected": 27,
-      "missed": 27,
-      "recall": 0.5,
+      "seeded": 48,
+      "detected": 48,
+      "missed": 0,
+      "recall": 1,
       "falsePositivesClean": 0,
       "falsePositivesCrossTalk": 0,
       "precision": 1
@@ -51,9 +51,9 @@
     {
       "rule": "focus-outline-removed",
       "seeded": 40,
-      "detected": 19,
-      "missed": 21,
-      "recall": 0.475,
+      "detected": 40,
+      "missed": 0,
+      "recall": 1,
       "falsePositivesClean": 0,
       "falsePositivesCrossTalk": 0,
       "precision": 1
@@ -199,8 +199,8 @@
       "rule": "font-family-off-scale",
       "summary": "Set a one-off font family from a stylesheet",
       "seeded": 27,
-      "detected": 0,
-      "recall": 0
+      "detected": 27,
+      "recall": 1
     },
     {
       "id": "font-size-inline",
@@ -214,9 +214,9 @@
       "id": "font-size-stylesheet",
       "rule": "font-size-off-scale",
       "summary": "Set an off-scale font size from a stylesheet",
-      "seeded": 27,
-      "detected": 0,
-      "recall": 0
+      "seeded": 21,
+      "detected": 21,
+      "recall": 1
     },
     {
       "id": "focus-outline-inline",
@@ -231,8 +231,8 @@
       "rule": "focus-outline-removed",
       "summary": "Remove the focus outline with a :focus rule in a stylesheet",
       "seeded": 21,
-      "detected": 0,
-      "recall": 0
+      "detected": 21,
+      "recall": 1
     },
     {
       "id": "heading-skip",
@@ -339,533 +339,7 @@
       "recall": 1
     }
   ],
-  "misses": [
-    {
-      "template": "article",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "p.mb-1 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "article",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "blockquote.mb-2 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "article",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "h2.mb-3 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "article",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "p.meta font-size 22px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "article",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "p.mb-5 font-size 26px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "article",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "p.mb-7 font-size 26px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "checkout",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "label.md-field__label font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "checkout",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "h2.md-heading font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "checkout",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "h3.md-heading font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "checkout",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "label.md-field__label font-size 26px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "checkout",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "label.md-field__label font-size 13.5px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "checkout",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h1.md-heading font-size 15px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "checkout",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "button.md-button outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "checkout",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "input#co-street.md-input outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "checkout",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "input#co-zip.md-input outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "dashboard",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "h2.md-heading font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "dashboard",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "p.md-text font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "dashboard",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "button.md-button font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "dashboard",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "li.mb-23 font-size 17px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "dashboard",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "p.md-text font-size 17px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "dashboard",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h1.md-heading font-size 26px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "dashboard",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "button.md-button outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "dashboard",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "select#range.md-select outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "data-table",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "td.mb-50 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "data-table",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "td.mb-51 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "data-table",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "td.mb-52 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "data-table",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "td.mb-53 font-size 15px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "data-table",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h1.mb-54 font-size 17px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "data-table",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "td.mb-55 font-size 15px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "data-table",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "input#q.mb-56 outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "data-table",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "select#status.mb-57 outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "data-table",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "input#q.mb-58 outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "glass-card",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "a.mb-59 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "glass-card",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "button.mb-60 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "glass-card",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "p.muted font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "glass-card",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h2.mb-62 font-size 22px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "glass-card",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "a.mb-63 font-size 17px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "glass-card",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h1.mb-64 font-size 17px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "glass-card",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "a.mb-65 outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "glass-card",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "button.mb-66 outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "glass-card",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "a.mb-67 outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "landing",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "p.sub font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "landing",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "a.go font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "landing",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "p.lead font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "landing",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h1.mb-71 font-size 17px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "landing",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h1.mb-72 font-size 22px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "landing",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h1.mb-73 font-size 26px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "landing",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "a.go outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "landing",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "a.mb-75 outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "landing",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "a.mb-76 outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "pricing",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "a.cta font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "pricing",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "h2.mb-78 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "pricing",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "li.mb-79 font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "pricing",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "p.lead font-size 15px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "pricing",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "li.mb-81 font-size 22px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "pricing",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h2.mb-82 font-size 26px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "pricing",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "a.cta outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "settings-form",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "label.md-field__label font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "settings-form",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "p.md-text font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "settings-form",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "button.md-button font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "settings-form",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h2.md-heading font-size 15px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "settings-form",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h2.md-heading font-size 17px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "settings-form",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "p.md-text font-size 17px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "settings-form",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "input#billing-email.md-input outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "settings-form",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "button.md-button outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "settings-form",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "textarea#billing-notes.md-input outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "signup",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "p.md-text font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "signup",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "button.md-button font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "signup",
-      "mutation": "font-family-stylesheet",
-      "rule": "font-family-off-scale",
-      "description": "label.md-field__label font-family set in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "signup",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "button.md-button font-size 26px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "signup",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "label.md-field__label font-size 26px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "signup",
-      "mutation": "font-size-stylesheet",
-      "rule": "font-size-off-scale",
-      "description": "h1.md-heading font-size 13.5px in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "signup",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "button.md-button outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "signup",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "input#su-name.md-input outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    },
-    {
-      "template": "signup",
-      "mutation": "focus-outline-stylesheet",
-      "rule": "focus-outline-removed",
-      "description": "input#su-email.md-input outline removed on :focus in a stylesheet",
-      "firedInstead": []
-    }
-  ],
+  "misses": [],
   "cleanFalsePositives": [],
   "crossTalk": []
 }

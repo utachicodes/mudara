@@ -209,6 +209,24 @@ The codes are exported as `AUDIT_RULES`. Every rule is exercised by the broken-U
 
 `text-contrast` composites translucent backgrounds, and semi-transparent text, over what is behind them before it measures the ratio. When nothing up the tree sets a background, it assumes the browser's white canvas, unless the page opts into a dark `color-scheme`, where the canvas is unknown and the element is skipped. Text over a background image or gradient is skipped too, because its color cannot be known.
 
+### Typography and focus from stylesheets
+
+`font-size-off-scale`, `font-family-off-scale`, and `focus-outline-removed` read inline styles and the page's own stylesheet rules. They judge only what the author wrote, never browser defaults, so a default `h1` size is not a violation.
+
+| Rule | Flags | Leaves alone |
+| --- | --- | --- |
+| `font-size-off-scale` | A plain length in a rule whose computed size is off the scale (12, 13, 14, 16, 18, 20, 24, 30, 36px) | `var()` tokens, `em` and `%` (relative to the parent), `clamp()`, `calc()`, `min()`, `max()` and viewport units (fluid type), and sizes above 36px (display type) |
+| `font-family-off-scale` | A literal family list that differs from the page's dominant family and is not `--md-font-sans` or `--md-font-mono` | `var()` tokens, `inherit`, and a stack set once for the whole page |
+| `focus-outline-removed` | `outline: none` or `0` on `:focus` or `:focus-visible` when no indicator wins the cascade | A replacement in the same rule (`box-shadow`, border, background, text-decoration), a visible outline on a more specific or later focus rule, and `:focus:not(:focus-visible)` |
+
+Limitations:
+
+- Inline `font-size` and `font-family` are still checked strictly, with no display-size exemption.
+- Cross-origin stylesheets cannot be read and are skipped. Rules inside `@container` blocks, and rules nested inside other rules, are skipped. `@media`, `@supports` and `@layer` rules are read when they apply.
+- `!important` is not modelled. Specificity and source order are approximated, so an unusual cascade can be misjudged in either direction.
+- A font written only through `var()` is trusted to be a token, even if the variable holds an off-scale value.
+- A page that mixes two literal families on purpose is reported for the less common one. The rule is a warning.
+
 ### Layout rules
 
 The last four rules read rendered geometry, so they need a real browser. Under happy-dom or jsdom every box is empty and they stay silent.
