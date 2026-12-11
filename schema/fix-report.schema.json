@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mudara.utachi.website/schema/fix-report.schema.json",
+  "title": "Mudara fix report",
+  "description": "Output of `mudara fix --format json`. schemaVersion changes only on breaking changes; new optional fields do not bump it.",
+  "type": "object",
+  "required": ["schemaVersion", "tool", "mode", "options", "summary", "files"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": { "name": { "const": "mudara" }, "version": { "type": "string" } }
+    },
+    "mode": { "enum": ["dry-run", "write"] },
+    "options": {
+      "type": "object",
+      "required": ["root", "exclude", "failOn"],
+      "additionalProperties": false,
+      "properties": {
+        "root": { "type": "string" },
+        "exclude": { "type": "array", "items": { "type": "string" } },
+        "failOn": { "enum": ["error", "warning", "none"] }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["files", "fixed", "hints", "remaining"],
+      "additionalProperties": false,
+      "properties": {
+        "files": { "type": "integer", "minimum": 0 },
+        "fixed": { "type": "integer", "minimum": 0, "description": "Edited start tags. One edit can resolve several issues." },
+        "hints": { "type": "integer", "minimum": 0, "description": "Issues left for a person." },
+        "remaining": {
+          "type": "object",
+          "required": ["error", "warning"],
+          "additionalProperties": false,
+          "properties": { "error": { "type": "integer", "minimum": 0 }, "warning": { "type": "integer", "minimum": 0 } }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "status", "verified", "fixes", "hints", "remaining"],
+        "properties": {
+          "file": { "type": "string" },
+          "status": {
+            "enum": ["fixed", "would-fix", "unverified", "nothing-to-fix"],
+            "description": "fixed: written. would-fix: dry run, verified. unverified: a fix did not work or caused a new issue, so nothing was written. nothing-to-fix: no safe fix applies."
+          },
+          "verified": { "type": ["boolean", "null"], "description": "Whether a rerun of the audit confirmed every fix. null when there was nothing to fix." },
+          "fixes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["codes", "description", "before", "after"],
+              "properties": {
+                "codes": { "type": "array", "items": { "type": "string" } },
+                "selector": { "type": "string" },
+                "description": { "type": "string" },
+                "before": { "type": "string", "description": "The start tag before the fix." },
+                "after": { "type": "string", "description": "The start tag after the fix." }
+              }
+            }
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["code", "reason"],
+              "properties": {
+                "code": { "type": "string" },
+                "selector": { "type": "string" },
+                "reason": { "type": "string", "description": "Why this was not fixed automatically." },
+                "suggestion": { "type": "string" }
+              }
+            }
+          },
+          "unresolved": { "type": "array", "items": { "type": "object" } },
+          "introduced": { "type": "array", "items": { "type": "object" } },
+          "remaining": {
+            "type": "object",
+            "required": ["counts", "issues"],
+            "properties": {
+              "counts": {
+                "type": "object",
+                "required": ["error", "warning"],
+                "properties": { "error": { "type": "integer", "minimum": 0 }, "warning": { "type": "integer", "minimum": 0 } }
+              },
+              "issues": { "type": "array", "items": { "type": "object", "required": ["code", "severity", "message"] } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

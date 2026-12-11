@@ -12,7 +12,8 @@
     },
     "./styles.css": "./dist/styles.css",
     "./package.json": "./package.json",
-    "./audit-report.schema.json": "./schema/audit-report.schema.json"
+    "./audit-report.schema.json": "./schema/audit-report.schema.json",
+    "./fix-report.schema.json": "./schema/fix-report.schema.json"
   },
   "files": [
     "dist",
@@ -26,8 +27,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "fixtures": "npm run build && node scripts/fixtures.mjs",
     "fixtures:browser": "npm run build && node scripts/fixtures-browser.mjs",
-    "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs test/package.test.mjs test/fixtures.test.mjs test/audit-details.test.mjs test/cli.test.mjs",
-    "test:browser": "npm run build && node --test test/browser.test.mjs test/benchmark.test.mjs test/cli-browser.test.mjs",
+    "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs test/package.test.mjs test/fixtures.test.mjs test/audit-details.test.mjs test/cli.test.mjs test/source.test.mjs",
+    "test:browser": "npm run build && node --test test/browser.test.mjs test/benchmark.test.mjs test/cli-browser.test.mjs test/fix-browser.test.mjs",
     "benchmark": "npm run build && node scripts/benchmark.mjs",
     "dev": "npm run build && node scripts/dev.mjs",
     "prepublishOnly": "npm run build && npm run test",
