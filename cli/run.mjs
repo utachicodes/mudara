@@ -38,7 +38,7 @@ function startServer(root, overrides) {
       return;
     }
     try {
-      if ((await stat(file)).isDirectory()) file = join(file, "index.html");
+      if (!overrides?.has(file) && (await stat(file)).isDirectory()) file = join(file, "index.html");
       const body = overrides?.has(file) ? overrides.get(file) : await readFile(file);
       response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
       response.end(body);
@@ -98,7 +98,7 @@ export async function auditTargets(targets, options) {
     }
     const file = resolve(target);
     const info = await stat(file).catch(() => null);
-    if (!info?.isFile()) throw new RuntimeError(`file not found: ${target}`);
+    if (!info?.isFile() && !options.overrides?.has(file)) throw new RuntimeError(`file not found: ${target}`);
     const cwd = process.cwd();
     const inside = file === cwd || file.startsWith(cwd + sep);
     const root = options.serve ? resolve(options.serve) : inside ? cwd : resolve(file, "..");

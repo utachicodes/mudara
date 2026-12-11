@@ -8,6 +8,7 @@ import { ConfigError } from "../config/index.mjs";
 import { loadConfig } from "./config.mjs";
 import { renderInit, runInit } from "./init.mjs";
 import { RuntimeError, auditTargets } from "./run.mjs";
+import { auditSpecs, renderValidation, validateFiles, validationExitCode } from "./spec.mjs";
 
 /** Ask a question on the terminal, or return null when stdin is not one. */
 function defaultAsk() {
@@ -48,6 +49,11 @@ export async function main(argv, io = { out: (text) => process.stdout.write(text
       io.out(renderInit(result, command.options));
       return 0;
     }
+    if (command.command === "spec" && command.sub === "validate") {
+      const results = await validateFiles(command.targets);
+      io.out(renderValidation(results, command.options.format));
+      return validationExitCode(results);
+    }
     const { options: auditConfig } = await loadConfig({ path: command.options.config, disabled: command.options.noConfig });
     command.options.auditConfig = auditConfig;
     if (command.command === "fix") {
@@ -61,7 +67,14 @@ export async function main(argv, io = { out: (text) => process.stdout.write(text
       }
       return fixExitCode(report, command.options.failOn);
     }
-    const results = await auditTargets(command.targets, command.options);
+    let results;
+    let invalid = [];
+    if (command.command === "spec") {
+      ({ invalid, results } = await auditSpecs(command.targets, command.options));
+      if (invalid.length > 0) io.err(renderValidation(invalid, "text"));
+    } else {
+      results = await auditTargets(command.targets, command.options);
+    }
     const report = buildReport(results, command.options, await version());
     const text = renderReport(report, command.options.format);
     if (command.options.markdownOutput) {
@@ -73,7 +86,8 @@ export async function main(argv, io = { out: (text) => process.stdout.write(text
     } else {
       io.out(text);
     }
-    return exitCodeFor(report, command.options.failOn);
+    const code = exitCodeFor(report, command.options.failOn);
+    return invalid.length > 0 ? Math.max(code, 1) : code;
   } catch (error) {
     if (error instanceof UsageError) {
       io.err(`mudara: ${error.message}\nRun \`mudara --help\` for usage.\n`);

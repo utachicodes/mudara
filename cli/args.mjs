@@ -10,6 +10,8 @@ export const HELP = `mudara: audit rendered pages and fix what can be fixed safe
 Usage
   mudara audit <target...> [options]
   mudara fix <file.html...> [options]
+  mudara spec validate <spec.json...> [--format json]
+  mudara spec audit <spec.json...> [options]
   mudara init [options]
 
 A target is an http(s) URL or a path to an HTML file. Files are served from a
@@ -42,6 +44,13 @@ fix options
                              shows the proposed changes and writes nothing.
                              Fixes are written only if a rerun of the audit
                              confirms each one worked and nothing new appeared.
+
+spec
+  validate checks UI spec files against the schema and says how to fix each
+  problem. audit validates, then renders each valid spec in Chrome and runs the
+  audit on the screen it produces. Invalid specs are reported and never rendered.
+  Exit 0 when all pass, 1 when a spec is invalid or the audit finds issues at
+  --fail-on, 2 on a usage or runtime error. See docs/spec.md.
 
 init options
   --yes, -y                  Accept the defaults without asking. Files that already
@@ -109,8 +118,40 @@ export function parseCli(argv) {
 
   const [command, ...targets] = positionals;
   if (command === undefined) return { command: "help" };
-  if (command !== "audit" && command !== "fix" && command !== "init") {
-    throw new UsageError(`unknown command "${command}". Try: mudara audit <target>, mudara fix <file>, or mudara init`);
+  if (command !== "audit" && command !== "fix" && command !== "init" && command !== "spec") {
+    throw new UsageError(`unknown command "${command}". Try: mudara audit <target>, mudara fix <file>, mudara spec validate <file>, or mudara init`);
+  }
+  if (command === "spec") {
+    const [sub, ...files] = targets;
+    if (sub !== "validate" && sub !== "audit") {
+      throw new UsageError(`spec needs a subcommand: mudara spec validate <file...> or mudara spec audit <file...>${sub ? ` (got "${sub}")` : ""}`);
+    }
+    if (files.length === 0) throw new UsageError(`spec ${sub} needs at least one spec file`);
+    if (values.config && values["no-config"]) throw new UsageError("--config and --no-config cannot be used together");
+    if (!FORMATS.includes(values.format)) {
+      throw new UsageError(`--format must be one of ${FORMATS.join(", ")}, got "${values.format}"`);
+    }
+    if (!FAIL_ON.includes(values["fail-on"])) {
+      throw new UsageError(`--fail-on must be one of ${FAIL_ON.join(", ")}, got "${values["fail-on"]}"`);
+    }
+    return {
+      command,
+      sub,
+      targets: files,
+      options: {
+        format: values.format,
+        output: values.output,
+        markdownOutput: values["markdown-output"],
+        failOn: values["fail-on"],
+        exclude: values.exclude,
+        width: integer("width", values.width, 200, 10000),
+        height: integer("height", values.height, 200, 10000),
+        wait: integer("wait", values.wait, 0, 60000),
+        browser: values.browser ?? process.env.MUDARA_CHROME,
+        config: values.config,
+        noConfig: values["no-config"],
+      },
+    };
   }
   if (command === "init") {
     if (targets.length > 0) throw new UsageError(`init takes no files (got "${targets[0]}"). Use --dir <path> to pick the project folder.`);
