@@ -5,6 +5,8 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { serializeOptions } from "../config/index.mjs";
+
 export class RuntimeError extends Error {}
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -128,22 +130,36 @@ export async function auditTargets(targets, options) {
         if (options.wait > 0) await page.waitForTimeout(options.wait);
         await page.addScriptTag({ content: script });
         const outcome = await page.evaluate(
-          ({ root, exclude, withSource }) => {
+          ({ root, exclude, withSource, audit }) => {
+            // Custom rules arrive as source text; turn each back into a function in this page.
+            const config = audit && {
+              ...audit,
+              customRules: audit.customRules?.map(({ code, severity, checkSource }) => ({
+                code,
+                severity,
+                check: new Function(`return (${checkSource});`)(),
+              })),
+            };
             for (const selector of exclude) {
               for (const element of document.querySelectorAll(selector)) element.remove();
             }
             const element = document.querySelector(root);
             if (!element) return { missing: true };
-            if (!withSource) return { issues: window.__mudaraAudit.auditUI(element) };
+            if (!withSource) return { issues: window.__mudaraAudit.auditUI(element, config) };
             // The fixer asks for each issue's start tag in the source (see cli/source.mjs).
             return {
-              issues: window.__mudaraAudit.auditWithElements(element).map(({ issue, element: target }) => {
+              issues: window.__mudaraAudit.auditWithElements(element, config).map(({ issue, element: target }) => {
                 const marker = target?.getAttribute("data-mudara-src");
                 return { ...issue, src: marker === null || marker === undefined ? null : Number(marker) };
               }),
             };
           },
-          { root: options.root, exclude: options.exclude, withSource: Boolean(options.withSource) },
+          {
+            root: options.root,
+            exclude: options.exclude,
+            withSource: Boolean(options.withSource),
+            audit: serializeOptions(options.auditConfig),
+          },
         );
         if (outcome.missing) throw new RuntimeError(`--root "${options.root}" matched nothing in ${target}`);
         results.push({ target, url, issues: outcome.issues });

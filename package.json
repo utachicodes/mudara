@@ -15,12 +15,17 @@
     "./audit-report.schema.json": "./schema/audit-report.schema.json",
     "./fix-report.schema.json": "./schema/fix-report.schema.json",
     "./eslint": "./eslint-plugin/index.mjs",
-    "./vite": "./vite-plugin/index.mjs"
+    "./vite": "./vite-plugin/index.mjs",
+    "./config": {
+      "types": "./config/index.d.ts",
+      "import": "./config/index.mjs"
+    }
   },
   "files": [
     "agents",
     "bin",
     "cli",
+    "config",
     "dist",
     "eslint-plugin",
     "mcp",
@@ -33,8 +38,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "fixtures": "npm run build && node scripts/fixtures.mjs",
     "fixtures:browser": "npm run build && node scripts/fixtures-browser.mjs",
-    "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs test/package.test.mjs test/fixtures.test.mjs test/audit-details.test.mjs test/cli.test.mjs test/ci-action.test.mjs test/source.test.mjs test/mcp.test.mjs test/agents.test.mjs test/eslint-plugin.test.mjs",
-    "test:browser": "npm run build && node --test test/browser.test.mjs test/benchmark.test.mjs test/cli-browser.test.mjs test/ci-action-browser.test.mjs test/fix-browser.test.mjs test/mcp-browser.test.mjs test/agents-browser.test.mjs test/vite-plugin.test.mjs",
+    "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs test/package.test.mjs test/fixtures.test.mjs test/audit-details.test.mjs test/cli.test.mjs test/ci-action.test.mjs test/source.test.mjs test/mcp.test.mjs test/agents.test.mjs test/eslint-plugin.test.mjs test/config.test.mjs",
+    "test:browser": "npm run build && node --test test/browser.test.mjs test/benchmark.test.mjs test/cli-browser.test.mjs test/ci-action-browser.test.mjs test/fix-browser.test.mjs test/mcp-browser.test.mjs test/agents-browser.test.mjs test/vite-plugin.test.mjs test/config-browser.test.mjs",
     "benchmark": "npm run build && node scripts/benchmark.mjs",
     "dev": "npm run build && node scripts/dev.mjs",
     "prepublishOnly": "npm run build && npm run test",

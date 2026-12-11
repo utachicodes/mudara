@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { HELP, UsageError, parseCli } from "./args.mjs";
 import { buildReport, exitCodeFor, renderMarkdown, renderReport } from "./report.mjs";
 import { buildFixReport, fixExitCode, renderFixReport, runFix } from "./fix.mjs";
+import { ConfigError } from "../config/index.mjs";
+import { loadConfig } from "./config.mjs";
 import { RuntimeError, auditTargets } from "./run.mjs";
 
 async function version() {
@@ -26,6 +28,8 @@ export async function main(argv, io = { out: (text) => process.stdout.write(text
       io.out(`${await version()}\n`);
       return 0;
     }
+    const { options: auditConfig } = await loadConfig({ path: command.options.config, disabled: command.options.noConfig });
+    command.options.auditConfig = auditConfig;
     if (command.command === "fix") {
       const report = buildFixReport(await runFix(command.targets, command.options), command.options, await version());
       const text = renderFixReport(report, command.options.format);
@@ -53,6 +57,10 @@ export async function main(argv, io = { out: (text) => process.stdout.write(text
   } catch (error) {
     if (error instanceof UsageError) {
       io.err(`mudara: ${error.message}\nRun \`mudara --help\` for usage.\n`);
+      return 2;
+    }
+    if (error instanceof ConfigError) {
+      io.err(`mudara: invalid config. ${error.message}\n`);
       return 2;
     }
     if (error instanceof RuntimeError) {

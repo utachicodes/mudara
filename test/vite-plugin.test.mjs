@@ -24,9 +24,10 @@ after(async () => {
 });
 
 /** A dev server on a temp copy of the example app, with its terminal output captured. */
-async function dev(plugins, { copy = true } = {}) {
+async function dev(plugins, { copy = true, files = {} } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "mudara-vite-"));
   await cp(join(repo, "examples/vite-app"), dir, { recursive: true, filter: (source) => !source.endsWith("vite.config.js") });
+  for (const [name, text] of Object.entries(files)) await writeFile(join(dir, name), text);
   const logs = [];
   const logger = createLogger("info", { allowClearScreen: false });
   for (const level of ["info", "warn", "error"]) logger[level] = (message) => logs.push(`${level}: ${message}`);
@@ -125,6 +126,26 @@ test("a DOM change reruns the audit without a reload", async () => {
   } finally {
     await page.close();
   }
+});
+
+const TEAM_CONFIG = `export default { customRules: [{ code: "team-h1", severity: "error", check(root) { return [...root.querySelectorAll("h1")].map((element) => ({ message: "the team rule saw an h1", element })); } }] };\n`;
+
+test("a team config in the project is picked up, custom rules included, and config: false ignores it", async () => {
+  const withConfig = await dev([mudara({ delay: 50 })], { files: { "mudara.config.mjs": TEAM_CONFIG } });
+  const page = await browser.newPage();
+  await page.goto(withConfig.url);
+  await waitLog(withConfig.logs, /team-h1 on h1/);
+  assert.match(await badge(page).textContent(), /issues?/);
+  const report = await (await fetch(`${withConfig.url}/__mudara/report`)).json();
+  assert.ok(report.pages["/"].issues.some((issue) => issue.code === "team-h1" && issue.severity === "error"));
+  await page.close();
+
+  const ignored = await dev([mudara({ delay: 50, config: false })], { files: { "mudara.config.mjs": TEAM_CONFIG } });
+  const second = await browser.newPage();
+  await second.goto(ignored.url);
+  await waitLog(ignored.logs, /\[mudara\] \//);
+  assert.ok(!ignored.logs.join("\n").includes("team-h1"), "config: false means the default audit");
+  await second.close();
 });
 
 test("ignore, terminal: false and overlay: false each do only what they say", async () => {

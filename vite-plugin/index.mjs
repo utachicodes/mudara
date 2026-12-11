@@ -11,6 +11,9 @@
 
 import { readFileSync } from "node:fs";
 
+import { serializeOptions } from "../config/index.mjs";
+import { loadConfig } from "../cli/config.mjs";
+
 const VIRTUAL_ID = "virtual:mudara-client";
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;
 const clientSource = readFileSync(new URL("./client.js", import.meta.url), "utf8");
@@ -23,6 +26,7 @@ const DEFAULTS = {
   overlay: true,
   terminal: true,
   maxIssues: 10,
+  config: undefined, // a path to a team config, false to ignore config files, or unset to look for one
 };
 
 export function resolveOptions(options = {}) {
@@ -37,6 +41,9 @@ export function resolveOptions(options = {}) {
     if (typeof resolved[key] !== "boolean") throw new TypeError(`mudara(): ${key} must be true or false`);
   }
   if (typeof resolved.root !== "string" || resolved.root === "") throw new TypeError("mudara(): root must be a CSS selector");
+  if (resolved.config !== undefined && resolved.config !== false && typeof resolved.config !== "string") {
+    throw new TypeError("mudara(): config must be a file path, or false to ignore config files");
+  }
   if (!Array.isArray(resolved.ignore) || resolved.ignore.some((code) => typeof code !== "string")) {
     throw new TypeError("mudara(): ignore must be an array of rule codes");
   }
@@ -73,16 +80,24 @@ export default function mudara(options = {}) {
   const clientConfig = { root: resolved.root, ignore: resolved.ignore, delay: resolved.delay, overlay: resolved.overlay, maxIssues: resolved.maxIssues };
   const latest = new Map();
   const printed = new Map();
+  let projectRoot = process.cwd();
 
   return {
     name: "mudara",
     apply: "serve",
 
+    configResolved(viteConfig) {
+      projectRoot = viteConfig.root;
+    },
     resolveId(id) {
       return id === VIRTUAL_ID ? RESOLVED_ID : undefined;
     },
-    load(id) {
-      return id === RESOLVED_ID ? `const config = ${JSON.stringify(clientConfig)};\n${clientSource}` : undefined;
+    async load(id) {
+      if (id !== RESOLVED_ID) return undefined;
+      // The team config (mudara.config.mjs) is read here, in Node, and sent to the page as data.
+      // A broken config throws, so Vite shows the problem instead of auditing by the wrong rules.
+      const { options: team } = await loadConfig({ cwd: projectRoot, path: resolved.config || undefined, disabled: resolved.config === false });
+      return `const config = ${JSON.stringify({ ...clientConfig, audit: serializeOptions(team) })};\n${clientSource}`;
     },
     transformIndexHtml() {
       // Vite serves a virtual module whose id starts with \0 at /@id/__x00__<id>. A bare import in an

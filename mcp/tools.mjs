@@ -6,7 +6,9 @@ import { isAbsolute, relative, resolve } from "node:path";
 
 import { buildFixReport, renderFixMarkdown, runFix } from "../cli/fix.mjs";
 import { buildReport, renderMarkdown } from "../cli/report.mjs";
+import { loadConfig } from "../cli/config.mjs";
 import { RuntimeError, auditTargets } from "../cli/run.mjs";
+import { ConfigError } from "../config/index.mjs";
 import { RULES, ruleMarkdown, rulesIndexMarkdown } from "./rules.mjs";
 
 export class ToolError extends Error {}
@@ -74,6 +76,16 @@ async function guardPath(base, target, { htmlOnly }) {
   return relative(realBase, real) || ".";
 }
 
+/** The project's team config, if it has one, so tools audit by the same rules as the CLI. */
+async function withConfig(base, opts) {
+  try {
+    return { ...opts, auditConfig: (await loadConfig({ cwd: base })).options };
+  } catch (error) {
+    if (error instanceof ConfigError) throw new ToolError(`invalid mudara config. ${error.message}`);
+    throw error;
+  }
+}
+
 async function guarded(run) {
   try {
     return await run();
@@ -103,7 +115,7 @@ export function createTools({ base, version, schemas }) {
       annotations: { title: "Audit rendered UI", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       async handler(args) {
         const targets = await Promise.all(stringList(args, "targets").map((t) => guardPath(base, t, { htmlOnly: false })));
-        const opts = options(args);
+        const opts = await withConfig(base, options(args));
         const results = await guarded(() => auditTargets(targets, opts));
         const report = buildReport(results, opts, version);
         return { text: renderMarkdown(report), structured: report };
@@ -124,7 +136,7 @@ export function createTools({ base, version, schemas }) {
       annotations: { title: "Propose safe fixes", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async handler(args) {
         const files = await Promise.all(stringList(args, "files").map((f) => guardPath(base, f, { htmlOnly: true })));
-        const opts = options(args, { write: false });
+        const opts = await withConfig(base, options(args, { write: false }));
         const report = buildFixReport(await guarded(() => runFix(files, opts)), opts, version);
         return { text: renderFixMarkdown(report), structured: report };
       },
@@ -144,7 +156,7 @@ export function createTools({ base, version, schemas }) {
       annotations: { title: "Apply safe fixes", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       async handler(args) {
         const files = await Promise.all(stringList(args, "files").map((f) => guardPath(base, f, { htmlOnly: true })));
-        const opts = options(args, { write: true });
+        const opts = await withConfig(base, options(args, { write: true }));
         const report = buildFixReport(await guarded(() => runFix(files, opts)), opts, version);
         return { text: renderFixMarkdown(report), structured: report };
       },
