@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#14100d" />
     <meta
       name="description"
-      content="Mudara gives coding agents guarded components, consistent tokens, plain mutable state, and an audit loop for interfaces that hold up."
+      content="Mudara gives coding agents guarded components, consistent tokens, and plain mutable state, then audits the result from the command line, CI, an MCP server, ESLint, and Vite."
     />
     <title>Mudara: interfaces agents can prove</title>
     <script>document.documentElement.classList.add("reveal-enabled");</script>
@@ -32,7 +32,9 @@
         </a>
         <nav class="site-nav glass" aria-label="Primary">
           <a href="#why">Why</a>
-          <a href="#how">How it works</a>
+          <a href="#how">How</a>
+          <a href="#tooling">Tooling</a>
+          <a href="#accuracy">Accuracy</a>
           <a href="#broken">Audit</a>
           <a href="https://github.com/utachicodes/mudara">GitHub</a>
         </nav>
@@ -72,7 +74,7 @@
             <div class="agent-window__bar">
               <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="window-path">mudara / agent workspace</span>
-              <span class="window-status glass glass--chip"><i aria-hidden="true"></i>12 rules loaded</span>
+              <span class="window-status glass glass--chip"><i aria-hidden="true"></i>16 rules loaded</span>
             </div>
 
             <div class="agent-window__body">
@@ -230,12 +232,12 @@
           <li data-reveal>
             <p class="benefit__index">03</p>
             <h3>Audit feedback</h3>
-            <p>Raw markup gets checked against 12 rules, with stable codes an agent can fix and rerun.</p>
+            <p>Raw markup gets checked against 16 rules, with stable codes, a measured value, and a concrete fix an agent can apply and rerun.</p>
           </li>
           <li data-reveal>
             <p class="benefit__index">04</p>
             <h3>Built for agents</h3>
-            <p>A small predictable API, structured issues, and plain files in your repo. Your agent does the rest.</p>
+            <p>A small API, structured issues, a CLI that fixes what is safe, and an MCP server. Plain files in your repo.</p>
           </li>
         </ol>
       </section>
@@ -323,6 +325,101 @@
         </div>
       </section>
 
+      <section id="tooling" class="section" aria-labelledby="tooling-title">
+        <div class="section__head section__head--split" data-reveal>
+          <div>
+            <p class="eyebrow"><span class="eyebrow__diamond" aria-hidden="true"></span>Tooling</p>
+            <h2 id="tooling-title" class="section__title">
+              <span>The same audit, wherever</span>
+              <span>the agent works</span>
+            </h2>
+          </div>
+          <p class="section__lead section__lead--side">
+            One engine, seven doors. Each runs the same rules and returns the
+            same issue codes, so a fix in one place holds in all of them.
+          </p>
+        </div>
+
+        <ul class="tool-grid" data-reveal aria-label="Mudara tooling">
+          <li>
+            <h3>Command line</h3>
+            <p>Audit a URL or an HTML file in Chrome. Exit code 1 when issues reach your threshold. JSON report with a published schema.</p>
+            <code>npx mudara audit ./dist/index.html</code>
+            <a href="https://github.com/utachicodes/mudara/blob/main/docs/cli.md">CLI docs</a>
+          </li>
+          <li>
+            <h3>Safe autofix</h3>
+            <p>Fixes only what has one right answer: off-scale sizes, select padding, removed outlines. Reruns the audit and writes only if it passes.</p>
+            <code>npx mudara fix page.html --write</code>
+            <a href="https://github.com/utachicodes/mudara/blob/main/docs/fix.md">Fix docs</a>
+          </li>
+          <li>
+            <h3>GitHub Action</h3>
+            <p>Gate pull requests on the audit. The report lands in the job summary, and uploads even when the job fails.</p>
+            <code>uses: utachicodes/mudara@main</code>
+            <a href="https://github.com/utachicodes/mudara/blob/main/docs/ci.md">CI docs</a>
+          </li>
+          <li>
+            <h3>MCP server</h3>
+            <p>Four tools and the rule docs, over stdio. Audit, preview a fix, apply it, look up a rule. No model calls, no network.</p>
+            <code>npx mudara-mcp</code>
+            <a href="https://github.com/utachicodes/mudara/blob/main/docs/mcp.md">MCP docs</a>
+          </li>
+          <li>
+            <h3>Agent skill</h3>
+            <p>A paste-in instruction block and a reusable skill that teach an agent the loop: audit, fix, rerun, stop on a clean report.</p>
+            <code>agents/AGENTS.snippet.md</code>
+            <a href="https://github.com/utachicodes/mudara/blob/main/docs/agents.md">Agent guide</a>
+          </li>
+          <li>
+            <h3>ESLint plugin</h3>
+            <p>Six rules catch the same problems in source, before anything renders. Two have autofixes. Works on JSX and on <code>h()</code> calls.</p>
+            <code>import mudara from "mudara/eslint"</code>
+            <a href="https://github.com/utachicodes/mudara/blob/main/docs/eslint.md">ESLint docs</a>
+          </li>
+          <li>
+            <h3>Vite plugin</h3>
+            <p>Audits the page in your own tab as you edit. Results in the terminal and a small overlay. Dev server only.</p>
+            <code>import mudara from "mudara/vite"</code>
+            <a href="https://github.com/utachicodes/mudara/blob/main/docs/vite.md">Vite docs</a>
+          </li>
+        </ul>
+        <p class="section__note" data-reveal>
+          Mudara is not on npm yet. Until it is, run these from a clone
+          (<code>npm install &amp;&amp; npm run build</code>) and call
+          <code>node bin/mudara.mjs</code>.
+        </p>
+      </section>
+
+      <section id="accuracy" class="section" aria-labelledby="accuracy-title">
+        <div class="section__head section__head--split" data-reveal>
+          <div>
+            <p class="eyebrow"><span class="eyebrow__diamond" aria-hidden="true"></span>Accuracy</p>
+            <h2 id="accuracy-title" class="section__title">
+              <span>Measured, not claimed</span>
+            </h2>
+          </div>
+          <p class="section__lead section__lead--side">
+            The benchmark seeds one real defect at a time into clean pages,
+            then checks whether the right rule fires.
+          </p>
+        </div>
+
+        <dl class="stat-row" data-reveal>
+          <div><dt>Seeded defects found</dt><dd>333 of 333</dd></div>
+          <div><dt>False alarms on clean pages</dt><dd>0</dd></div>
+          <div><dt>Audit rules</dt><dd>16</dd></div>
+          <div><dt>Widths checked</dt><dd>1280, 768, 390</dd></div>
+        </dl>
+        <p class="section__note" data-reveal>
+          Honest limits: the pages are our own nine templates, and four rules
+          have fewer than ten seeded cases each. The benchmark runs in CI and
+          fails the build if accuracy drops. Method, per-rule numbers, and
+          every miss are in the report.
+        </p>
+        <a class="section__link" data-reveal href="https://github.com/utachicodes/mudara/blob/main/docs/benchmark/README.md">Read the benchmark report</a>
+      </section>
+
       <section id="broken" class="section" aria-labelledby="broken-title">
         <div class="section__head section__head--split" data-reveal>
           <div>
@@ -370,6 +467,10 @@
             <li><code>img-alt</code><span>missing alt text</span></li>
             <li><code>duplicate-id</code><span>broken references</span></li>
             <li><code>text-contrast</code><span>low contrast text</span></li>
+            <li><code>layout-overflow</code><span>content spilling out of its box</span></li>
+            <li><code>text-clipped</code><span>text cut off by its container</span></li>
+            <li><code>layout-overlap</code><span>elements drawn on top of each other</span></li>
+            <li><code>select-text-collision</code><span>option text under the arrow</span></li>
           </ul>
         </div>
       </section>
@@ -399,6 +500,8 @@
       <nav class="site-footer__nav" aria-label="Footer">
         <a href="#why">Why</a>
         <a href="#how">How</a>
+        <a href="#tooling">Tooling</a>
+        <a href="#accuracy">Accuracy</a>
         <a href="#broken">Audit</a>
         <a href="https://github.com/utachicodes/mudara">GitHub</a>
       </nav>
