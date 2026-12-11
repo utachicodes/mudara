@@ -7,3 +7,5 @@ site/
 .agent-copy/
 templates/*/node_modules/
 templates/*/dist/
+benchmark/runtime/out/
+benchmark/runtime/.work/
