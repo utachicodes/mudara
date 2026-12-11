@@ -1,0 +1,20 @@
+{
+  "name": "mudara-svelte-template",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "audit": "vite build && mudara audit dist/index.html --fail-on warning",
+    "audit:broken": "vite build && mudara audit dist/broken.html --fail-on warning"
+  },
+  "dependencies": {
+    "mudara": "latest",
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0",
+    "@sveltejs/vite-plugin-svelte": "^7.0.0"
+  }
+}
