@@ -252,4 +252,6 @@ npm run fixtures
 npm run dev
 ```
 
+To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md). Larger changes go through the [RFC process](docs/rfcs/README.md), and decisions are described in [GOVERNANCE.md](GOVERNANCE.md).
+
 MIT licensed.
