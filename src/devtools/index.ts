@@ -142,6 +142,23 @@ function issueKey(located: LocatedIssue): string {
   return `${issue.code}|${issue.selector ?? ""}|${issue.message}`;
 }
 
+/**
+ * One key per issue. Two elements can have the same code, selector and message (a row of
+ * identical buttons, say), so the second and later ones get a #2, #3 suffix. Without it,
+ * selecting the second would highlight the first.
+ */
+function assignKeys(list: LocatedIssue[]): Map<LocatedIssue, string> {
+  const seen = new Map<string, number>();
+  const keys = new Map<LocatedIssue, string>();
+  for (const item of list) {
+    const base = issueKey(item);
+    const count = (seen.get(base) ?? 0) + 1;
+    seen.set(base, count);
+    keys.set(item, count === 1 ? base : `${base}#${count}`);
+  }
+  return keys;
+}
+
 export function installDevtools(options: DevtoolsOptions = {}): Devtools {
   // A second install, for example after a hot reload, replaces the first instead of stacking panels.
   for (const old of document.documentElement.querySelectorAll(`[${HOST_ATTRIBUTE}]`)) {
@@ -163,6 +180,8 @@ export function installDevtools(options: DevtoolsOptions = {}): Devtools {
   let tab: Tab = "state";
   let filter: Filter = "all";
   let located: LocatedIssue[] = [];
+  let keys = new Map<LocatedIssue, string>();
+  const keyOf = (item: LocatedIssue): string => keys.get(item) ?? issueKey(item);
   let selected: string | undefined;
   let selectedElement: Element | undefined;
   let drawTimer: ReturnType<typeof setTimeout> | undefined;
@@ -226,7 +245,7 @@ export function installDevtools(options: DevtoolsOptions = {}): Devtools {
   }
 
   function select(key: string | undefined): void {
-    const next = key === undefined ? undefined : located.find((item) => issueKey(item) === key);
+    const next = key === undefined ? undefined : located.find((item) => keyOf(item) === key);
     selected = next ? key : undefined;
     selectedElement = next?.element;
     if (selectedElement) {
@@ -340,10 +359,12 @@ export function installDevtools(options: DevtoolsOptions = {}): Devtools {
       located = auditWithElements(root, options.audit).filter((item) => !(item.element && host.contains(item.element)));
     } catch (error) {
       located = [];
+      keys = new Map();
       say(`The audit threw: ${error instanceof Error ? error.message : String(error)}`);
     }
+    keys = assignKeys(located);
     if (selected !== undefined) {
-      const still = located.find((item) => issueKey(item) === selected);
+      const still = located.find((item) => keyOf(item) === selected);
       selectedElement = still?.element;
       if (!still) selected = undefined;
     }
@@ -385,7 +406,7 @@ export function installDevtools(options: DevtoolsOptions = {}): Devtools {
     const list = el("ul", { className: "issues", "aria-label": "Audit issues" });
     for (const item of visible.slice(0, MAX_ISSUES)) {
       const { issue } = item;
-      const key = issueKey(item);
+      const key = keyOf(item);
       const content: Node[] = [
         el("div", {}, el("span", { className: `sev ${issue.severity}`, textContent: issue.severity }), el("span", { className: "code", textContent: issue.code })),
         el("div", { className: "msg", textContent: issue.message }),

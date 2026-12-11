@@ -132,7 +132,9 @@ test("the audit tab lists the broken example's issues and the severity filter ch
 async function elementBox(page, key) {
   return page.evaluate(async (wanted) => {
     const { auditWithElements } = await import("/dist/index.js");
-    const found = auditWithElements(document.body).find(({ issue }) => `${issue.code}|${issue.selector ?? ""}|${issue.message}` === wanted);
+    // A key ends in #n for the nth issue with the same code, selector and message.
+    const [, base, nth] = /^(.*?)(?:#(\d+))?$/s.exec(wanted);
+    const found = auditWithElements(document.body).filter(({ issue }) => `${issue.code}|${issue.selector ?? ""}|${issue.message}` === base)[Number(nth ?? 1) - 1];
     const box = found.element.getBoundingClientRect();
     return { x: box.left, y: box.top, width: box.width, height: box.height };
   }, key);
@@ -220,7 +222,8 @@ test("the highlight follows a layout shift that is not a scroll or a resize, and
   const before = await highlightBox(page);
   await page.evaluate(async (wanted) => {
     const { auditWithElements } = await import("/dist/index.js");
-    const found = auditWithElements(document.body).find(({ issue }) => `${issue.code}|${issue.selector ?? ""}|${issue.message}` === wanted);
+    const [, base, nth] = /^(.*?)(?:#(\d+))?$/s.exec(wanted);
+    const found = auditWithElements(document.body).filter(({ issue }) => `${issue.code}|${issue.selector ?? ""}|${issue.message}` === base)[Number(nth ?? 1) - 1];
     found.element.style.position = "relative";
     found.element.style.top = "37px";
   }, key);
@@ -249,6 +252,38 @@ test("the highlight follows a layout shift that is not a scroll or a resize, and
       }),
   );
   assert.equal(frames, 0, "the panel does not poll when nothing is highlighted");
+  await page.close();
+});
+
+test("two identical issues can be told apart: selecting the second highlights the second element", async () => {
+  const { page } = await withPanel();
+  await openAudit(page);
+  await page.evaluate(() => {
+    for (const label of ["first", "second"]) {
+      const p = document.createElement("p");
+      p.className = "dup";
+      p.style.fontSize = "15px";
+      p.textContent = `Duplicate ${label}`;
+      document.body.append(p);
+    }
+  });
+  const keys = () =>
+    page.evaluate(() =>
+      [...document.querySelector("[data-mudara-devtools]").shadowRoot.querySelectorAll("button.issue")]
+        .map((b) => b.dataset.key)
+        .filter((key) => key.includes("|p.dup|")),
+    );
+  await page.waitForFunction(
+    () => [...document.querySelector("[data-mudara-devtools]").shadowRoot.querySelectorAll("button.issue")].filter((b) => b.dataset.key.includes("|p.dup|")).length >= 2,
+  );
+  const [first, second] = await keys();
+  assert.notEqual(first, second, "the two rows have different keys");
+  await page.locator(`[data-mudara-devtools] button.issue[data-key="${second}"]`).click();
+  const target = await page.evaluate(() => {
+    const box = document.querySelectorAll(".dup")[1].getBoundingClientRect();
+    return { x: box.left, y: box.top, width: box.width, height: box.height };
+  });
+  assertClose(await highlightBox(page), target, "the second duplicate");
   await page.close();
 });
 
