@@ -289,6 +289,18 @@ It fixes four things in inline styles (off-scale sizes, select padding, removed 
 
 For coding agents that speak MCP, `mudara-mcp` exposes the audit, a dry-run fix, an apply-fix, and the rule docs as tools and resources. See [docs/mcp.md](docs/mcp.md).
 
+## React, Vue and Svelte
+
+```js
+import { Field, Select, Button } from "mudara/react"; // or mudara/vue, mudara/svelte
+import "mudara/styles.css";
+```
+
+Guarded primitives with the same markup as the core ones, plus one audited template per framework in
+[templates/](templates), each with a seeded broken variant the audit catches. The audit itself reads the
+rendered page, so it works on any framework. [docs/frameworks.md](docs/frameworks.md) says what is an adapter
+and what is still roadmap.
+
 ## Set up a project
 
 ```sh
