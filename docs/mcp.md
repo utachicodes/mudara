@@ -17,13 +17,7 @@ npm install --save-dev mudara playwright-core
 Then register the server with your agent. The server's working folder is the
 project: file targets must be inside it.
 
-**Claude Code**
-
-```sh
-claude mcp add mudara -- npx --no-install mudara-mcp
-```
-
-**Any client that reads an `mcpServers` config** (Cursor, Windsurf, Zed, VS Code, and others):
+Most MCP clients (Cursor, Windsurf, Zed, VS Code, and others) read an `mcpServers` config like this one. Clients that register servers from a command line take the same command and arguments:
 
 ```json
 {
