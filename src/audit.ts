@@ -67,6 +67,7 @@ const FONT_SIZE_TOKENS: Record<number, string> = {
   24: "--md-text-2xl",
   30: "--md-text-3xl",
 };
+const MAX_SCALE_PX = 36;
 const MIN_TARGET_PX = 40;
 const MIN_SELECT_RIGHT_PADDING_PX = 36;
 /** Overflow smaller than this is subpixel rounding, not a bug. */
@@ -239,6 +240,212 @@ function snippet(text: string, around: string, radius = 32): string {
  * random fonts, em dashes, dropdown arrows colliding with text or borders,
  * placeholder-only labels, tiny targets, skipped headings, and low contrast.
  */
+// ---- Stylesheet-declared typography and focus styles ----------------------
+//
+// Inline styles are easy to read; most real UI sets these in stylesheets. We
+// read the author's own rules (never browser defaults) and only judge
+// declarations the author wrote as plain values:
+//  - font-size and font-family written with var(), clamp(), calc(), min(),
+//    max() or viewport units are treated as deliberate tokens or fluid type
+//    and skipped.
+//  - a focus outline removed on :focus or :focus-visible counts only when the
+//    element has no other visible focus indicator (a visible outline or a
+//    box-shadow on a focus rule, or a replacement in the same rule).
+// Rules in cross-origin stylesheets cannot be read and are skipped.
+
+interface AuthoredFacts {
+  fontSize?: { rule: string; value: string };
+  fontFamily?: { rule: string; value: string };
+  outlineRemoved?: { rule: string; value: string };
+}
+
+const FLUID_VALUE = /var\(|clamp\(|calc\(|min\(|max\(|\d(em|ex|ch|lh|vw|vh|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|%)/i;
+const FOCUS_PSEUDO = /:focus-visible|:focus(?![\w-])/g;
+
+function splitSelectors(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const char of list) {
+    if (char === "(" || char === "[") depth += 1;
+    if (char === ")" || char === "]") depth -= 1;
+    if (char === "," && depth === 0) {
+      parts.push(current.trim());
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function activeStyleRules(rules: CSSRuleList, view: Window, out: CSSStyleRule[]): void {
+  for (const rule of Array.from(rules)) {
+    if (rule.type === 1) {
+      out.push(rule as CSSStyleRule);
+    } else if (rule.type === 4) {
+      const media = rule as CSSMediaRule;
+      if (view.matchMedia?.(media.media.mediaText).matches) activeStyleRules(media.cssRules, view, out);
+    } else if (rule.type === 12) {
+      const condition = (rule as CSSRule & { conditionText?: string }).conditionText;
+      const supported = condition ? (view as Window & { CSS?: typeof CSS }).CSS?.supports?.(condition) : false;
+      if (supported) activeStyleRules((rule as CSSGroupingRule).cssRules, view, out);
+    } else if (rule.constructor?.name === "CSSLayerBlockRule") {
+      activeStyleRules((rule as CSSGroupingRule).cssRules, view, out);
+    }
+  }
+}
+
+function readableRules(doc: Document, view: Window): CSSStyleRule[] {
+  const out: CSSStyleRule[] = [];
+  for (const sheet of Array.from(doc.styleSheets ?? [])) {
+    try {
+      if (sheet.disabled) continue;
+      const media = sheet.media?.mediaText;
+      if (media && !view.matchMedia?.(media).matches) continue;
+      activeStyleRules(sheet.cssRules, view, out);
+    } catch {
+      // Cross-origin stylesheet: not readable.
+    }
+  }
+  return out;
+}
+
+function matching(root: Element, selector: string, inScope: Set<Element>): Element[] {
+  try {
+    const found = Array.from(root.querySelectorAll(selector));
+    if (root.matches(selector)) found.unshift(root);
+    return found.filter((element) => inScope.has(element));
+  } catch {
+    return [];
+  }
+}
+
+/** Rough CSS specificity as one comparable number. Good enough to order focus rules. */
+function specificity(selector: string): number {
+  let rest = selector.replace(/:where\([^)]*\)/g, "").replace(/\[[^\]]*\]/g, "[]");
+  const attributes = (rest.match(/\[\]/g) ?? []).length;
+  rest = rest.replace(/\[\]/g, "");
+  const ids = (rest.match(/#[\w-]+/g) ?? []).length;
+  const pseudoElements = (rest.match(/::[\w-]+/g) ?? []).length;
+  const pseudoClasses = (rest.replace(/::[\w-]+/g, "").match(/:[\w-]+/g) ?? []).length;
+  const classes = (rest.match(/\.[\w-]+/g) ?? []).length;
+  const types = (rest.match(/(^|[\s>+~(,])[a-zA-Z][\w-]*/g) ?? []).length;
+  return ids * 1e6 + (classes + attributes + pseudoClasses) * 1e3 + types + pseudoElements;
+}
+
+function normalizeFamily(value: string): string {
+  return value.replace(/["'\s]/g, "").toLowerCase();
+}
+
+function visibleOutline(style: CSSStyleDeclaration): boolean {
+  const kind = style.outlineStyle;
+  const width = style.outlineWidth;
+  if (kind && kind !== "none" && kind !== "hidden" && !/^0(px)?$/.test(width)) return true;
+  return Boolean(style.boxShadow && style.boxShadow !== "none");
+}
+
+function outlineRemoved(style: CSSStyleDeclaration): boolean {
+  return style.outlineStyle === "none" || style.outlineStyle === "hidden" || /^0(px)?$/.test(style.outlineWidth);
+}
+
+function hasReplacementIndicator(style: CSSStyleDeclaration): boolean {
+  if (style.boxShadow && style.boxShadow !== "none") return true;
+  return Boolean(style.borderColor || style.border || style.background || style.backgroundColor || style.textDecoration);
+}
+
+function collectAuthoredFacts(root: Element, elements: Element[]): Map<Element, AuthoredFacts> {
+  const facts = new Map<Element, AuthoredFacts>();
+  const doc = root.ownerDocument;
+  const view = doc?.defaultView;
+  if (!doc || !view) return facts;
+  const inScope = new Set(elements);
+  const facts_for = (element: Element): AuthoredFacts => {
+    let entry = facts.get(element);
+    if (!entry) facts.set(element, (entry = {}));
+    return entry;
+  };
+
+  try {
+    const rules = readableRules(doc, view);
+    const tokens = new Set<string>();
+    const rootStyle = view.getComputedStyle(doc.documentElement);
+    for (const name of ["--md-font-sans", "--md-font-mono"]) {
+      const value = rootStyle.getPropertyValue(name);
+      if (value) tokens.add(normalizeFamily(value));
+    }
+
+    // The page's base family is the one most elements end up with. A stylesheet
+    // that sets the base stack for the whole page is a decision, not a one-off.
+    const familyCounts = new Map<string, number>();
+    for (const element of elements) {
+      const family = normalizeFamily(view.getComputedStyle(element).fontFamily);
+      familyCounts.set(family, (familyCounts.get(family) ?? 0) + 1);
+    }
+    let baseFamily = "";
+    let baseCount = 0;
+    for (const [family, count] of familyCounts) {
+      if (count > baseCount) [baseFamily, baseCount] = [family, count];
+    }
+
+    // Focus rules compete through the cascade, so keep the strongest remover and
+    // the strongest indicator per element and compare them at the end.
+    type Ranked = { spec: number; order: number };
+    const removers = new Map<Element, Ranked & { rule: string; value: string }>();
+    const providers = new Map<Element, Ranked>();
+    const beats = (a: Ranked, b: Ranked) => a.spec > b.spec || (a.spec === b.spec && a.order > b.order);
+    let order = 0;
+
+    for (const rule of rules) {
+      order += 1;
+      const style = rule.style;
+      const rawSize = style.fontSize;
+      if (rawSize && !FLUID_VALUE.test(rawSize)) {
+        for (const element of matching(root, rule.selectorText, inScope)) {
+          facts_for(element).fontSize = { rule: rule.selectorText, value: rawSize };
+        }
+      }
+      const rawFamily = style.fontFamily;
+      if (rawFamily && !FLUID_VALUE.test(rawFamily) && !/^(inherit|initial|unset|revert)/i.test(rawFamily)) {
+        if (!tokens.has(normalizeFamily(rawFamily))) {
+          for (const element of matching(root, rule.selectorText, inScope)) {
+            const computed = normalizeFamily(view.getComputedStyle(element).fontFamily);
+            if (computed !== baseFamily) {
+              facts_for(element).fontFamily = { rule: rule.selectorText, value: rawFamily };
+            }
+          }
+        }
+      }
+
+      if (!style.outlineStyle && !style.outlineWidth && !style.boxShadow) continue;
+      for (const part of splitSelectors(rule.selectorText)) {
+        if (!/:focus(-visible)?(?![\w-])/.test(part) || /:not\([^)]*:focus/.test(part)) continue;
+        const target = part.replace(FOCUS_PSEUDO, "").trim() || "*";
+        const ranked = { spec: specificity(part), order };
+        for (const element of matching(root, target, inScope)) {
+          if (outlineRemoved(style) && !hasReplacementIndicator(style)) {
+            const current = removers.get(element);
+            if (!current || beats(ranked, current)) {
+              removers.set(element, { ...ranked, rule: part, value: style.outline || `outline-style: ${style.outlineStyle}` });
+            }
+          } else if (visibleOutline(style)) {
+            const current = providers.get(element);
+            if (!current || beats(ranked, current)) providers.set(element, ranked);
+          }
+        }
+      }
+    }
+    for (const [element, remover] of removers) {
+      const provider = providers.get(element);
+      if (!provider || beats(remover, provider)) facts_for(element).outlineRemoved = remover;
+    }
+  } catch {
+    // A stylesheet we cannot interpret must never break the audit.
+  }
+  return facts;
+}
+
 export function auditUI(root: Element): AuditIssue[] {
   const issues: AuditIssue[] = [];
   const add = (
@@ -297,6 +504,7 @@ export function auditUI(root: Element): AuditIssue[] {
 
   const seenIds = new Map<string, Element>();
   let previousHeadingLevel = 0;
+  const authored = collectAuthoredFacts(root, elements);
 
   for (const element of elements) {
     const selector = describe(element);
@@ -360,6 +568,61 @@ export function auditUI(root: Element): AuditIssue[] {
           fix: "Remove the inline outline, or replace it with a :focus-visible style such as outline: 2px solid var(--md-accent).",
         },
       );
+    }
+
+    const facts = authored.get(element);
+    if (facts) {
+      const view = element.ownerDocument.defaultView;
+      const computed = view?.getComputedStyle(element);
+      if (facts.fontFamily && !style.fontFamily) {
+        add(
+          "font-family-off-scale",
+          "warning",
+          `${selector} gets a one-off font family from "${facts.fontFamily.rule}". Use the Mudara type tokens instead of ad hoc fonts.`,
+          element,
+          {
+            expected: "var(--md-font-sans) or var(--md-font-mono)",
+            observed: facts.fontFamily.value,
+            fix: `In the rule "${facts.fontFamily.rule}", remove font-family so the element inherits var(--md-font-sans), or use var(--md-font-mono) for code.`,
+          },
+        );
+      }
+      if (facts.fontSize && !style.fontSize && computed) {
+        const size = Number.parseFloat(computed.fontSize);
+        // Above the top of the scale is display type, a layout decision.
+        const display = size > MAX_SCALE_PX;
+        if (Number.isFinite(size) && !display && !ALLOWED_FONT_SIZES_PX.has(Math.round(size * 100) / 100)) {
+          const nearest = nearestFontSize(size);
+          const token = FONT_SIZE_TOKENS[nearest];
+          add(
+            "font-size-off-scale",
+            "warning",
+            `${selector} gets ${computed.fontSize} from "${facts.fontSize.rule}", which is outside the type scale (12, 13, 14, 16, 18, 20, 24, 30, 36).`,
+            element,
+            {
+              expected: `${nearest}px`,
+              observed: computed.fontSize,
+              fix: token
+                ? `In the rule "${facts.fontSize.rule}", set font-size to var(${token}) (${nearest}px).`
+                : `In the rule "${facts.fontSize.rule}", set font-size to ${nearest}px, the nearest size on the scale.`,
+            },
+          );
+        }
+      }
+      const inlineOutlineRemoved = Boolean(style.outline && /(^|\s)(none|0)(\s|$)/.test(style.outline));
+      if (facts.outlineRemoved && !inlineOutlineRemoved) {
+        add(
+          "focus-outline-removed",
+          "error",
+          `${selector} removes its focus outline in "${facts.outlineRemoved.rule}". Keep a visible focus indicator.`,
+          element,
+          {
+            expected: "a visible focus indicator",
+            observed: facts.outlineRemoved.value,
+            fix: `In the rule "${facts.outlineRemoved.rule}", remove the outline: none, or replace it with a :focus-visible style such as outline: 2px solid var(--md-accent).`,
+          },
+        );
+      }
     }
 
     const heading = /^H([1-6])$/.exec(element.tagName);

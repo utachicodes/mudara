@@ -1,0 +1,12 @@
+<!--
+description: One element gets its own font family from a stylesheet, while the rest of the page uses the base family.
+expect: font-family-off-scale
+requires: layout
+-->
+<style>
+  body { font-family: Georgia, serif; }
+  .fancy { font-family: Papyrus, fantasy; }
+</style>
+<p>Revenue grew this quarter.</p>
+<p>Costs stayed flat.</p>
+<p class="fancy">Headcount is up.</p>

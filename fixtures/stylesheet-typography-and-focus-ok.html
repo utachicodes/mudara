@@ -1,0 +1,29 @@
+<!--
+description: Stylesheet typography and focus styles that must not be reported: on-scale sizes, tokens, relative and fluid sizes, display type above the scale, a page-wide base family, a replacement focus indicator, and outline removal limited to mouse focus.
+expect: none
+requires: layout
+-->
+<style>
+  :root { --md-text-sm: 14px; --brand-size: 15px; }
+  body { font-family: Georgia, serif; }
+  .scaled { font-size: 18px; }
+  .token { font-size: var(--md-text-sm); }
+  .brand { font-size: var(--brand-size); }
+  .relative { font-size: 0.9em; }
+  .fluid { font-size: clamp(1rem, 2vw, 2rem); }
+  .display { font-size: 48px; }
+  .btn-shadow:focus { outline: none; box-shadow: 0 0 0 3px #1d4ed8; }
+  .btn-ring:focus { outline: none; }
+  .btn-ring:focus-visible { outline: 2px solid #1d4ed8; }
+  .btn-mouse:focus:not(:focus-visible) { outline: none; }
+  .btn-mouse:focus-visible { outline: 2px solid #1d4ed8; }
+</style>
+<p class="scaled">Eighteen pixel text.</p>
+<p class="token">Token sized.</p>
+<p class="brand">Custom token sized.</p>
+<p class="relative">Relative to its parent.</p>
+<p class="fluid">Fluid type.</p>
+<p class="display">Display</p>
+<button class="btn-shadow" style="min-height: 44px">Shadow ring</button>
+<button class="btn-ring" style="min-height: 44px">Outline ring</button>
+<button class="btn-mouse" style="min-height: 44px">Keyboard only</button>

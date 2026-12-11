@@ -1,0 +1,9 @@
+<!--
+description: A font size set in a stylesheet rule, outside the type scale. Reads the author's rule, so inline styles are not the only way to be caught.
+expect: font-size-off-scale
+requires: layout
+-->
+<style>
+  .note { font-size: 15px; }
+</style>
+<p class="note">Revenue grew this quarter.</p>
