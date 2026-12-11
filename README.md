@@ -370,6 +370,21 @@ An in-page panel with a live state tree and the audit issues. Selecting an issue
 highlights its element on the page. It is a separate entry point, so apps that never
 import it ship none of it. It is not a browser extension. See [docs/devtools.md](docs/devtools.md).
 
+## Server rendering and hydration
+
+```js
+import { prerender } from "mudara/server";   // Node: markup (and optional state) as a string
+import { hydrate, readState } from "mudara/hydrate"; // browser: attach to that markup
+
+hydrate(document.getElementById("app"), () => App(readState()));
+```
+
+`prerender` renders the app to HTML in Node with no DOM library. `hydrate` keeps the server's
+elements, binds props, listeners and effects to them, and throws a `HydrationError` with the
+expected and found node, a DOM path and a hint when the two disagree. Both are separate entry
+points, so a client-only bundle contains none of this code. Streaming, async data and partial
+hydration are not supported. See [docs/ssr.md](docs/ssr.md) and [examples/ssr](examples/ssr).
+
 ## API
 
 Reactivity:
@@ -434,11 +449,11 @@ Mudara is moving from a single runtime toward a cross-framework guardrail layer.
 
 ## Status and limitations
 
-Version 0.1 is a browser-only client runtime. It is not published to npm yet.
+Version 0.1 is a client runtime, with server rendering and hydration as optional entry points. It is not published to npm yet.
 
 Current limitations:
 
-- No SSR or hydration yet.
+- Server rendering and hydration are supported for synchronous renders; streaming, async data and partial hydration are not. See [docs/ssr.md](docs/ssr.md).
 - Primitive values live in a reactive object, such as `ui.count`.
 - The compiler transform for bare local variables is planned.
 - Contrast checks run when computed colors are available in the browser.
