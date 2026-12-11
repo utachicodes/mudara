@@ -1,0 +1,31 @@
+<div style="background-color: #ffffff; color: #171a21; padding: 24px; max-width: 720px">
+  <h1 class="md-heading md-text--2xl">Account settings</h1>
+  <p class="md-text md-text--muted">Change how your team is billed and how you are notified about activity.</p>
+  <section class="md-card" style="margin-top: 16px">
+    <h2 class="md-heading md-text--lg">Billing</h2>
+    <div class="md-field">
+      <label class="md-field__label" for="billing-email">Billing email address</label>
+      <input id="billing-email" class="md-input" type="email" />
+    </div>
+    <div class="md-field">
+      <label class="md-field__label" for="billing-plan">Plan</label>
+      <span class="md-select-wrap"><select id="billing-plan" class="md-select"><option>Business annual plan with priority support</option><option>Starter</option></select><span class="md-select-chevron" aria-hidden="true"></span></span>
+    </div>
+    <div class="md-field">
+      <label class="md-field__label" for="billing-notes">Notes for the finance team</label>
+      <textarea id="billing-notes" class="md-input" rows="3"></textarea>
+    </div>
+    <label class="md-checkbox"><input class="md-checkbox__input" type="checkbox" /><span class="md-checkbox__label">Send a copy of every invoice to the account owner</span></label>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px">
+      <button class="md-button md-button--primary" type="button">Save changes</button>
+      <button class="md-button md-button--secondary" type="button">Cancel</button>
+      <button class="md-button md-button--ghost" type="button" aria-label="Close settings"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2"/></svg></button>
+    </div>
+  </section>
+  <section class="md-card" style="margin-top: 16px">
+    <h2 class="md-heading md-text--lg">Notifications</h2>
+    <h3 class="md-heading md-text--base">Email digests</h3>
+    <p class="md-text md-text--muted">We send a weekly summary of invoices, failed payments, and team changes.</p>
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23cfd8e3'/%3E%3C/svg%3E" alt="Weekly digest preview" width="64" height="64" />
+  </section>
+</div>

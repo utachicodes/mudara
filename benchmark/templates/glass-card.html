@@ -1,0 +1,21 @@
+<style>
+  .gc { background-color: #14100d; color: #f7efe3; font-family: system-ui, sans-serif; padding: 24px; }
+  .gc h1 { font-size: 30px; margin: 0 0 16px; }
+  .gc .nav { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background-color: rgba(247, 239, 227, 0.07); border: 1px solid rgba(247, 239, 227, 0.16); }
+  .gc .nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; color: #b8a894; text-decoration: none; font-size: 16px; }
+  .gc .card { margin-top: 24px; max-width: 520px; padding: 20px; border-radius: 16px; background-color: rgba(247, 239, 227, 0.08); border: 1px solid rgba(247, 239, 227, 0.16); }
+  .gc .card h2 { font-size: 20px; margin: 0 0 8px; }
+  .gc .card p { font-size: 16px; color: rgba(247, 239, 227, 0.78); margin: 0 0 16px; }
+  .gc .card .muted { font-size: 14px; color: #b8a894; }
+  .gc button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(247, 239, 227, 0.3); background-color: rgba(247, 239, 227, 0.1); color: #f7efe3; font-size: 16px; }
+</style>
+<div class="gc">
+  <h1>Release dashboard</h1>
+  <nav class="nav" aria-label="Sections"><a href="/overview">Overview</a><a href="/builds">Builds</a><a href="/deploys">Deploys</a></nav>
+  <section class="card">
+    <h2>Last deployment</h2>
+    <p>The production deployment finished successfully and all health checks passed.</p>
+    <p class="muted">Finished four minutes ago by the release pipeline.</p>
+    <button type="button">View logs</button>
+  </section>
+</div>

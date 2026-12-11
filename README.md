@@ -205,6 +205,10 @@ Current checks:
 
 The codes are exported as `AUDIT_RULES`. Every rule is exercised by the broken-UI corpus in [`fixtures/`](fixtures/README.md); run it with `npm run fixtures`, or `npm run fixtures:browser` to include the layout rules.
 
+### Contrast
+
+`text-contrast` composites translucent backgrounds, and semi-transparent text, over what is behind them before it measures the ratio. When nothing up the tree sets a background, it assumes the browser's white canvas, unless the page opts into a dark `color-scheme`, where the canvas is unknown and the element is skipped. Text over a background image or gradient is skipped too, because its color cannot be known.
+
 ### Layout rules
 
 The last four rules read rendered geometry, so they need a real browser. Under happy-dom or jsdom every box is empty and they stay silent.
@@ -225,6 +229,10 @@ Limitations:
 - Transforms are treated as visual effects: a child moved out of its container by `transform` is not reported, so entrance animations do not trigger false alarms.
 - Overflow inside a scroll container (`overflow: auto` or `scroll`) is reachable and not reported.
 - `select-text-collision` finds chevrons that are separate elements. A chevron drawn as a `background-image` is not measured; `select-chevron-space` still checks its padding.
+
+### Accuracy
+
+How well the audit finds seeded defects, and how often it is wrong on clean pages, is measured by a benchmark you can rerun with `npm run benchmark`. The latest results, the method, and the known gaps are in [docs/benchmark](docs/benchmark/README.md).
 
 ## API
 
@@ -308,6 +316,7 @@ npm run build
 npm test
 npm run fixtures
 npm run test:browser
+npm run benchmark
 npm run dev
 ```
 

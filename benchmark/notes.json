@@ -1,0 +1,15 @@
+{
+  "misses": {
+    "font-family-stylesheet": "Known gap, tracked in #29. The rule reads `element.style`, so a font family set in a stylesheet is invisible to it.",
+    "font-size-stylesheet": "Known gap, tracked in #29. The rule reads `element.style`, so a font size set in a stylesheet is invisible to it.",
+    "focus-outline-stylesheet": "Known gap, tracked in #29. The rule looks for `outline: none` in `element.style`, so a `:focus { outline: none }` rule in a stylesheet is invisible to it."
+  },
+  "crossTalk": {},
+  "findings": [
+    "**Stylesheet blind spot (open, #29).** `font-family-off-scale`, `font-size-off-scale`, and `focus-outline-removed` catch every inline defect and none of the same defects set from a stylesheet (the \"from a stylesheet\" rows below). These rules read `element.style` only.",
+    "**Translucent backgrounds raised false alarms (fixed in this change).** A glass-style page with `rgba()` surfaces produced 21 false `text-contrast` reports on one clean page, because a 7% cream tint was treated as an opaque background. The audit now composites translucent layers, and semi-transparent text, over what is behind them. It also skips text over a background image or gradient, where the color cannot be known.",
+    "**Pages with no explicit background were never checked for contrast (fixed in this change).** Faded text on the browser's default white canvas went unreported. The audit now assumes white there, unless the page opts into a dark color scheme.",
+    "**The layout rules found real bugs in the benchmark's own pages.** One clean template overflowed at 390px because its buttons did not wrap. The rule was right and the template was wrong.",
+    "**Early seeds were wrong, not the rules.** The first run showed about 25 misses in the layout rules. Almost all were seeds that never created a defect, such as a negative margin smaller than the existing gap. That is why every mutation now verifies its own result."
+  ]
+}

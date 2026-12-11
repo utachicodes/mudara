@@ -33,7 +33,7 @@ function serve() {
       return;
     }
     const file = join(root, path);
-    if (!file.startsWith(root) || !path.startsWith("/dist/")) {
+    if (!file.startsWith(root) || !(path.startsWith("/dist/") || path.startsWith("/benchmark/"))) {
       response.writeHead(404).end();
       return;
     }
