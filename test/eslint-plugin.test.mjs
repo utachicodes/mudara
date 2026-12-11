@@ -8,7 +8,9 @@ import { examples } from "../eslint-plugin/examples.mjs";
 
 const languageOptions = { ecmaVersion: 2022, sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } };
 
-RuleTester.describe = (name, fn) => test(name, fn);
+// Run RuleTester's cases synchronously inside the test that calls it. Registering them as
+// node:test subtests would let the parent finish first and cancel them.
+RuleTester.describe = (name, fn) => fn();
 RuleTester.it = (name, fn) => fn();
 RuleTester.itOnly = RuleTester.it;
 
