@@ -20,7 +20,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build-assets.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs test/package.test.mjs",
+    "fixtures": "npm run build && node scripts/fixtures.mjs",
+    "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs test/package.test.mjs test/fixtures.test.mjs",
     "dev": "npm run build && node scripts/dev.mjs",
     "prepublishOnly": "npm run build && npm run test",
     "build:site": "npm run build && node scripts/build-site.mjs"

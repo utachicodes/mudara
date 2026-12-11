@@ -7,6 +7,24 @@ export interface AuditIssue {
   selector?: string;
 }
 
+/** Every code auditUI can report. Stable: consumers may match on these. */
+export const AUDIT_RULES = [
+  "no-em-dash",
+  "duplicate-id",
+  "font-family-off-scale",
+  "font-size-off-scale",
+  "focus-outline-removed",
+  "heading-order",
+  "img-alt",
+  "control-label",
+  "select-chevron-space",
+  "touch-target-size",
+  "control-name",
+  "text-contrast",
+] as const;
+
+export type AuditRule = (typeof AUDIT_RULES)[number];
+
 const ALLOWED_FONT_SIZES_PX = new Set([12, 13, 14, 16, 18, 20, 24, 30, 36]);
 const MIN_TARGET_PX = 40;
 const MIN_SELECT_RIGHT_PADDING_PX = 36;
@@ -29,6 +47,15 @@ function computedStyle(element: Element): CSSStyleDeclaration | undefined {
 }
 
 function parseRgb(value: string): { r: number; g: number; b: number; a: number } | undefined {
+  // Browsers compute colors as rgb(), but DOM shims such as happy-dom and
+  // jsdom return the authored value, so accept hex too.
+  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(value.trim());
+  if (hex) {
+    let digits = hex[1];
+    if (digits.length <= 4) digits = [...digits].map((digit) => digit + digit).join("");
+    const channel = (index: number): number => Number.parseInt(digits.slice(index, index + 2), 16);
+    return { r: channel(0), g: channel(2), b: channel(4), a: digits.length === 8 ? channel(6) / 255 : 1 };
+  }
   const match = /^rgba?\(([^)]+)\)$/.exec(value.trim());
   if (!match) return undefined;
   const parts = match[1].split(",").map((part) => Number.parseFloat(part));

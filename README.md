@@ -167,6 +167,8 @@ Each issue includes a stable code, severity, message, and CSS selector. Current 
 - `duplicate-id`
 - `text-contrast`
 
+The codes are exported as `AUDIT_RULES`. Every rule is exercised by the broken-UI corpus in [`fixtures/`](fixtures/README.md); run it with `npm run fixtures`.
+
 ## API
 
 Reactivity:
@@ -246,6 +248,7 @@ Current limitations:
 ```sh
 npm run build
 npm test
+npm run fixtures
 npm run dev
 ```
 
