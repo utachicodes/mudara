@@ -29,7 +29,7 @@ Mudara is not a bundler, CSS engine, JavaScript runtime, or full-stack framework
 4. Fix reported issues from structured evidence.
 5. Rerun the audit until it passes.
 
-The runtime, primitives, in-browser audit, `mudara audit` CLI, and `mudara fix` exist today. Agent skill, MCP server, and framework integrations are tracked in the roadmap below.
+The runtime, primitives, in-browser audit, `mudara audit` CLI, `mudara fix`, and an MCP server exist today. The agent skill and framework integrations are tracked in the roadmap below.
 
 ## What ships today
 
@@ -274,6 +274,8 @@ npx mudara fix ./page.html --write    # apply, only if a rerun confirms it worke
 
 It fixes four things in inline styles (off-scale sizes, select padding, removed focus outlines, short touch targets) and reports the rest as hints. See [docs/fix.md](docs/fix.md).
 
+For coding agents that speak MCP, `mudara-mcp` exposes the audit, a dry-run fix, an apply-fix, and the rule docs as tools and resources. See [docs/mcp.md](docs/mcp.md).
+
 ## API
 
 Reactivity:
@@ -347,7 +349,7 @@ Current limitations:
 - The compiler transform for bare local variables is planned.
 - Contrast checks run when computed colors are available in the browser.
 - Layout rules need a real browser; see [Layout rules](#layout-rules).
-- Cross-framework source adapters, agent skill, MCP server, and `mudara init` are on the roadmap, not shipped yet.
+- Cross-framework source adapters, agent skill, and `mudara init` are on the roadmap, not shipped yet.
 
 ## Development
 
