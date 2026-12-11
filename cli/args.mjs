@@ -10,6 +10,7 @@ export const HELP = `mudara: audit rendered pages and fix what can be fixed safe
 Usage
   mudara audit <target...> [options]
   mudara fix <file.html...> [options]
+  mudara init [options]
 
 A target is an http(s) URL or a path to an HTML file. Files are served from a
 local static server so absolute asset paths such as /dist/index.js resolve.
@@ -41,6 +42,15 @@ fix options
                              shows the proposed changes and writes nothing.
                              Fixes are written only if a rerun of the audit
                              confirms each one worked and nothing new appeared.
+
+init options
+  --yes, -y                  Accept the defaults without asking. Files that already
+                             exist are kept, never replaced.
+  --force                    Replace existing files that differ (with --yes or alone)
+  --dry-run                  Show what init would do and write nothing
+  --dir <path>               The project folder (default: the current directory)
+  --skill-dir <path>         Also copy the agent skill into <path>/mudara/, for
+                             agents that read skills from a folder
 
 Exit codes
   0  no issues at or above --fail-on
@@ -81,6 +91,11 @@ export function parseCli(argv) {
         config: { type: "string" },
         "no-config": { type: "boolean", default: false },
         write: { type: "boolean", default: false },
+        yes: { type: "boolean", short: "y", default: false },
+        force: { type: "boolean", default: false },
+        "dry-run": { type: "boolean", default: false },
+        dir: { type: "string" },
+        "skill-dir": { type: "string" },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "v", default: false },
       },
@@ -94,8 +109,16 @@ export function parseCli(argv) {
 
   const [command, ...targets] = positionals;
   if (command === undefined) return { command: "help" };
-  if (command !== "audit" && command !== "fix") {
-    throw new UsageError(`unknown command "${command}". Try: mudara audit <target> or mudara fix <file>`);
+  if (command !== "audit" && command !== "fix" && command !== "init") {
+    throw new UsageError(`unknown command "${command}". Try: mudara audit <target>, mudara fix <file>, or mudara init`);
+  }
+  if (command === "init") {
+    if (targets.length > 0) throw new UsageError(`init takes no files (got "${targets[0]}"). Use --dir <path> to pick the project folder.`);
+    return {
+      command,
+      targets: [],
+      options: { yes: values.yes, force: values.force, dryRun: values["dry-run"], dir: values.dir, skillDir: values["skill-dir"] },
+    };
   }
   if (targets.length === 0) {
     throw new UsageError(command === "fix" ? "fix needs at least one HTML file" : "audit needs at least one URL or HTML file");
