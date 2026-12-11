@@ -57,6 +57,71 @@ export const AUDIT_RULES = [
 
 export type AuditRule = (typeof AUDIT_RULES)[number];
 
+/** Rules that only run when a team turns them on through `AuditOptions`. */
+export const CONFIGURED_RULES = ["banned-copy", "required-pattern"] as const;
+
+/** What a team can set for a rule: report it as a warning or an error, or switch it off. */
+export type AuditLevel = "off" | "warning" | "error";
+
+export interface BannedCopy {
+  /** A regular expression source, e.g. "\\bsynergy\\b". */
+  pattern: string;
+  flags?: string;
+  /** Shown as the fix, e.g. "Say what it does instead." */
+  message?: string;
+}
+
+export interface RequiredPattern {
+  /** A CSS selector that must match at least one element inside the audited root. */
+  selector: string;
+  message?: string;
+  severity?: AuditSeverity;
+}
+
+export interface CustomFinding {
+  message: string;
+  element?: Element;
+  expected?: string;
+  observed?: string;
+  fix?: string;
+}
+
+export interface CustomRuleContext {
+  /** Every element in the audited root, root first. */
+  elements: Element[];
+  /** The short CSS-like selector the audit uses in its own messages. */
+  describe(element: Element): string;
+}
+
+export interface CustomRule {
+  code: string;
+  severity?: AuditSeverity;
+  check(root: Element, context: CustomRuleContext): CustomFinding[] | null | undefined | void;
+}
+
+/**
+ * Team settings. Every field is optional; with none set, the audit behaves exactly as
+ * it always has. Build and validate these with `mudara/config`.
+ */
+export interface AuditOptions {
+  /** Allowed font sizes in px. Replaces the default type scale. */
+  typeScale?: readonly number[];
+  /** Allowed primary font families, by name. Mudara's own font tokens stay allowed. */
+  fontFamilies?: readonly string[];
+  /** Minimum height in px for buttons, links, and form controls. */
+  minTargetHeight?: number;
+  /** Minimum contrast ratio for normal text. Large text needs 3:1 or this, whichever is lower. */
+  minContrast?: number;
+  /** Text that must not appear in the rendered page. */
+  bannedCopy?: readonly BannedCopy[];
+  /** Elements that must be present. */
+  required?: readonly RequiredPattern[];
+  /** Turn any rule, built in or custom, off, or set its severity. */
+  rules?: Readonly<Record<string, AuditLevel>>;
+  /** Your own rules. */
+  customRules?: readonly CustomRule[];
+}
+
 /** The type scale, in px. Font sizes outside it are reported. */
 export const TYPE_SCALE_PX: readonly number[] = [12, 13, 14, 16, 18, 20, 24, 30, 36];
 const ALLOWED_FONT_SIZES_PX = new Set(TYPE_SCALE_PX);
@@ -222,9 +287,10 @@ function boxOf(element: Element): AuditBox | undefined {
 }
 
 /** The allowed size closest to `size`. Ties go to the larger size, for legibility. */
-function nearestFontSize(size: number): number {
-  let best = 16;
-  for (const allowed of ALLOWED_FONT_SIZES_PX) {
+function nearestFontSize(size: number, scale: Iterable<number> = ALLOWED_FONT_SIZES_PX): number {
+  const steps = Array.from(scale);
+  let best = steps[0] ?? 16;
+  for (const allowed of steps) {
     const distance = Math.abs(allowed - size);
     const bestDistance = Math.abs(best - size);
     if (distance < bestDistance || (distance === bestDistance && allowed > best)) best = allowed;
@@ -345,6 +411,11 @@ function normalizeFamily(value: string): string {
   return value.replace(/["'\s]/g, "").toLowerCase();
 }
 
+/** The first family in a font-family list, lowercased, without quotes. */
+function primaryFamily(value: string): string {
+  return normalizeFamily(value.split(",")[0] ?? "");
+}
+
 function visibleOutline(style: CSSStyleDeclaration): boolean {
   const kind = style.outlineStyle;
   const width = style.outlineWidth;
@@ -361,7 +432,11 @@ function hasReplacementIndicator(style: CSSStyleDeclaration): boolean {
   return Boolean(style.borderColor || style.border || style.background || style.backgroundColor || style.textDecoration);
 }
 
-function collectAuthoredFacts(root: Element, elements: Element[]): Map<Element, AuthoredFacts> {
+function collectAuthoredFacts(
+  root: Element,
+  elements: Element[],
+  allowedFamilies: ReadonlySet<string>,
+): Map<Element, AuthoredFacts> {
   const facts = new Map<Element, AuthoredFacts>();
   const doc = root.ownerDocument;
   const view = doc?.defaultView;
@@ -414,7 +489,7 @@ function collectAuthoredFacts(root: Element, elements: Element[]): Map<Element, 
       }
       const rawFamily = style.fontFamily;
       if (rawFamily && !FLUID_VALUE.test(rawFamily) && !/^(inherit|initial|unset|revert)/i.test(rawFamily)) {
-        if (!tokens.has(normalizeFamily(rawFamily))) {
+        if (!tokens.has(normalizeFamily(rawFamily)) && !allowedFamilies.has(primaryFamily(rawFamily))) {
           for (const element of matching(root, rule.selectorText, inScope)) {
             const computed = normalizeFamily(view.getComputedStyle(element).fontFamily);
             if (computed !== baseFamily) {
@@ -458,8 +533,8 @@ export interface LocatedIssue {
   element?: Element;
 }
 
-export function auditUI(root: Element): AuditIssue[] {
-  return auditWithElements(root).map((located) => located.issue);
+export function auditUI(root: Element, options: AuditOptions = {}): AuditIssue[] {
+  return auditWithElements(root, options).map((located) => located.issue);
 }
 
 /**
@@ -467,9 +542,17 @@ export function auditUI(root: Element): AuditIssue[] {
  * element, such as the autofixer, use this. Elements are not serializable, so
  * reports built for people or files should use `auditUI`.
  */
-export function auditWithElements(root: Element): LocatedIssue[] {
+export function auditWithElements(root: Element, options: AuditOptions = {}): LocatedIssue[] {
   const issues: AuditIssue[] = [];
   const located: LocatedIssue[] = [];
+  const scale = options.typeScale && options.typeScale.length > 0 ? options.typeScale : TYPE_SCALE_PX;
+  const allowedSizes = new Set<number>(scale);
+  const scaleText = [...scale].join(", ");
+  const maxScale = Math.max(...scale);
+  const minTarget = options.minTargetHeight ?? MIN_TARGET_PX;
+  const minContrast = options.minContrast ?? 4.5;
+  const allowedFamilies = new Set((options.fontFamilies ?? []).map(normalizeFamily));
+  const familyList = (options.fontFamilies ?? []).join(", ");
   const add = (
     code: string,
     severity: AuditSeverity,
@@ -477,6 +560,9 @@ export function auditWithElements(root: Element): LocatedIssue[] {
     element?: Element,
     details: IssueDetails = {},
   ): void => {
+    const level = options.rules?.[code];
+    if (level === "off") return;
+    if (level) severity = level;
     const issue: AuditIssue = {
       code,
       severity,
@@ -527,7 +613,7 @@ export function auditWithElements(root: Element): LocatedIssue[] {
 
   const seenIds = new Map<string, Element>();
   let previousHeadingLevel = 0;
-  const authored = collectAuthoredFacts(root, elements);
+  const authored = collectAuthoredFacts(root, elements, allowedFamilies);
 
   for (const element of elements) {
     const selector = describe(element);
@@ -546,28 +632,37 @@ export function auditWithElements(root: Element): LocatedIssue[] {
       }
     }
 
-    if (style.fontFamily && !style.fontFamily.includes("var(--md-font")) {
+    if (
+      style.fontFamily &&
+      !style.fontFamily.includes("var(--md-font") &&
+      !allowedFamilies.has(primaryFamily(style.fontFamily))
+    ) {
       add(
         "font-family-off-scale",
         "warning",
-        `${selector} sets a one-off font family. Use the Mudara type tokens instead of ad hoc fonts.`,
+        allowedFamilies.size > 0
+          ? `${selector} sets a font family that is not on the team list (${familyList}).`
+          : `${selector} sets a one-off font family. Use the Mudara type tokens instead of ad hoc fonts.`,
         element,
         {
-          expected: "var(--md-font-sans) or var(--md-font-mono)",
+          expected: allowedFamilies.size > 0 ? `one of: ${familyList}` : "var(--md-font-sans) or var(--md-font-mono)",
           observed: style.fontFamily,
-          fix: "Remove the inline font-family so the element inherits var(--md-font-sans), or use var(--md-font-mono) for code.",
+          fix:
+            allowedFamilies.size > 0
+              ? `Use one of the team fonts (${familyList}), or remove the inline font-family so the element inherits it.`
+              : "Remove the inline font-family so the element inherits var(--md-font-sans), or use var(--md-font-mono) for code.",
         },
       );
     }
     if (style.fontSize) {
       const size = Number.parseFloat(style.fontSize);
-      if (style.fontSize.endsWith("px") && !ALLOWED_FONT_SIZES_PX.has(size)) {
-        const nearest = nearestFontSize(size);
+      if (style.fontSize.endsWith("px") && !allowedSizes.has(size)) {
+        const nearest = nearestFontSize(size, scale);
         const token = FONT_SIZE_TOKENS[nearest];
         add(
           "font-size-off-scale",
           "warning",
-          `${selector} uses ${style.fontSize}, which is outside the type scale (12, 13, 14, 16, 18, 20, 24, 30, 36).`,
+          `${selector} uses ${style.fontSize}, which is outside the type scale (${scaleText}).`,
           element,
           {
             expected: `${nearest}px`,
@@ -613,14 +708,14 @@ export function auditWithElements(root: Element): LocatedIssue[] {
       if (facts.fontSize && !style.fontSize && computed) {
         const size = Number.parseFloat(computed.fontSize);
         // Above the top of the scale is display type, a layout decision.
-        const display = size > MAX_SCALE_PX;
-        if (Number.isFinite(size) && !display && !ALLOWED_FONT_SIZES_PX.has(Math.round(size * 100) / 100)) {
-          const nearest = nearestFontSize(size);
+        const display = size > maxScale;
+        if (Number.isFinite(size) && !display && !allowedSizes.has(Math.round(size * 100) / 100)) {
+          const nearest = nearestFontSize(size, scale);
           const token = FONT_SIZE_TOKENS[nearest];
           add(
             "font-size-off-scale",
             "warning",
-            `${selector} gets ${computed.fontSize} from "${facts.fontSize.rule}", which is outside the type scale (12, 13, 14, 16, 18, 20, 24, 30, 36).`,
+            `${selector} gets ${computed.fontSize} from "${facts.fontSize.rule}", which is outside the type scale (${scaleText}).`,
             element,
             {
               expected: `${nearest}px`,
@@ -729,16 +824,16 @@ export function auditWithElements(root: Element): LocatedIssue[] {
       (element.tagName === "A" && element.hasAttribute("href"));
     if (isInteractive) {
       const height = targetHeight(element);
-      if (height > 0 && height < MIN_TARGET_PX - 0.5) {
+      if (height > 0 && height < minTarget - 0.5) {
         add(
           "touch-target-size",
           "warning",
-          `${selector} is ${Math.round(height)}px tall. Interactive targets should be at least ${MIN_TARGET_PX}px.`,
+          `${selector} is ${Math.round(height)}px tall. Interactive targets should be at least ${minTarget}px.`,
           element,
           {
-            expected: `height >= ${MIN_TARGET_PX}px`,
+            expected: `height >= ${minTarget}px`,
             observed: `height: ${Math.round(height)}px`,
-            fix: `Set min-height: ${MIN_TARGET_PX}px (Mudara primitives use 44px), or add vertical padding.`,
+            fix: `Set min-height: ${minTarget}px (Mudara primitives use 44px), or add vertical padding.`,
           },
         );
       }
@@ -784,7 +879,7 @@ export function auditWithElements(root: Element): LocatedIssue[] {
         const fontSize = Number.parseFloat(computed?.fontSize ?? "");
         const bold = Number.parseInt(computed?.fontWeight ?? "", 10) >= 700;
         const largeText = fontSize >= 24 || (fontSize >= 18.66 && bold);
-        const required = largeText ? 3 : 4.5;
+        const required = largeText ? Math.min(3, minContrast) : minContrast;
         if (ratio < required) {
           add(
             "text-contrast",
@@ -803,8 +898,90 @@ export function auditWithElements(root: Element): LocatedIssue[] {
   }
 
   auditLayout(root, elements, add);
+  auditConfigured(root, elements, options, add);
 
   return located;
+}
+
+/** Banned copy, required patterns, and custom rules. All of them are off unless configured. */
+function auditConfigured(root: Element, elements: Element[], options: AuditOptions, add: AddIssue): void {
+  for (const banned of options.bannedCopy ?? []) {
+    let pattern: RegExp;
+    try {
+      pattern = new RegExp(banned.pattern, banned.flags ?? "i");
+    } catch {
+      add("banned-copy", "error", `The banned-copy pattern /${banned.pattern}/ is not a valid regular expression.`);
+      continue;
+    }
+    const reported = new Set<Element>();
+    const stack: Node[] = [root];
+    while (stack.length > 0) {
+      const node = stack.pop() as Node;
+      if (node.nodeType === 3) {
+        const text = node.textContent ?? "";
+        const match = pattern.exec(text);
+        const parent = node.parentElement;
+        if (match && parent && !reported.has(parent) && !/^(SCRIPT|STYLE)$/.test(parent.tagName)) {
+          reported.add(parent);
+          add(
+            "banned-copy",
+            "warning",
+            `${describe(parent)} contains banned copy: "${match[0]}".`,
+            parent,
+            {
+              expected: `no text matching /${banned.pattern}/`,
+              observed: snippet(text, match[0]),
+              fix: banned.message ?? `Reword the text so it does not match /${banned.pattern}/.`,
+            },
+          );
+        }
+        pattern.lastIndex = 0;
+      } else {
+        for (const child of [...node.childNodes].reverse()) stack.push(child);
+      }
+    }
+  }
+
+  for (const need of options.required ?? []) {
+    let found: boolean;
+    try {
+      found = root.matches(need.selector) || root.querySelector(need.selector) !== null;
+    } catch {
+      add("required-pattern", "error", `The required selector "${need.selector}" is not valid CSS.`);
+      continue;
+    }
+    if (!found) {
+      add(
+        "required-pattern",
+        need.severity ?? "warning",
+        `Nothing matches the required selector "${need.selector}".`,
+        undefined,
+        {
+          expected: `an element matching ${need.selector}`,
+          observed: "no match",
+          fix: need.message ?? `Add an element that matches ${need.selector}.`,
+        },
+      );
+    }
+  }
+
+  const context: CustomRuleContext = { elements, describe };
+  for (const rule of options.customRules ?? []) {
+    let findings: CustomFinding[] | null | undefined | void;
+    try {
+      findings = rule.check(root, context);
+    } catch (error) {
+      add("rule-error", "error", `The custom rule "${rule.code}" threw: ${error instanceof Error ? error.message : String(error)}`);
+      continue;
+    }
+    for (const finding of findings ?? []) {
+      add(rule.code, rule.severity ?? "warning", finding.message, finding.element, {
+        expected: finding.expected,
+        observed: finding.observed,
+        fix: finding.fix,
+      });
+    }
+  }
 }
 
 type AddIssue = (
