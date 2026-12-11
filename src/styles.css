@@ -216,6 +216,8 @@
 
 .md-input,
 .md-select {
+  /* Keep padding and border inside the 100% width, even without a global reset. */
+  box-sizing: border-box;
   width: 100%;
   min-height: 44px;
   padding: 0 var(--md-space-3);
