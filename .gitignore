@@ -5,3 +5,5 @@ site/
 .vercel
 .fix-test-*/
 .agent-copy/
+templates/*/node_modules/
+templates/*/dist/

@@ -19,9 +19,23 @@
     "./config": {
       "types": "./config/index.d.ts",
       "import": "./config/index.mjs"
+    },
+    "./react": {
+      "types": "./adapters/react/index.d.ts",
+      "import": "./adapters/react/index.js"
+    },
+    "./vue": {
+      "types": "./adapters/vue/index.d.ts",
+      "import": "./adapters/vue/index.js"
+    },
+    "./svelte": {
+      "types": "./adapters/svelte/index.d.ts",
+      "svelte": "./adapters/svelte/index.js",
+      "import": "./adapters/svelte/index.js"
     }
   },
   "files": [
+    "adapters",
     "agents",
     "bin",
     "cli",
@@ -31,6 +45,7 @@
     "mcp",
     "playground",
     "schema",
+    "templates",
     "vite-plugin"
   ],
   "scripts": {
@@ -39,7 +54,7 @@
     "fixtures": "npm run build && node scripts/fixtures.mjs",
     "fixtures:browser": "npm run build && node scripts/fixtures-browser.mjs",
     "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs test/package.test.mjs test/fixtures.test.mjs test/audit-details.test.mjs test/cli.test.mjs test/ci-action.test.mjs test/source.test.mjs test/mcp.test.mjs test/agents.test.mjs test/eslint-plugin.test.mjs test/config.test.mjs test/init.test.mjs",
-    "test:browser": "npm run build && node --test test/browser.test.mjs test/benchmark.test.mjs test/cli-browser.test.mjs test/ci-action-browser.test.mjs test/fix-browser.test.mjs test/mcp-browser.test.mjs test/agents-browser.test.mjs test/vite-plugin.test.mjs test/config-browser.test.mjs test/init-browser.test.mjs",
+    "test:browser": "npm run build && node --test test/browser.test.mjs test/benchmark.test.mjs test/cli-browser.test.mjs test/ci-action-browser.test.mjs test/fix-browser.test.mjs test/mcp-browser.test.mjs test/agents-browser.test.mjs test/vite-plugin.test.mjs test/config-browser.test.mjs test/init-browser.test.mjs test/frameworks-browser.test.mjs",
     "benchmark": "npm run build && node scripts/benchmark.mjs",
     "dev": "npm run build && node scripts/dev.mjs",
     "prepublishOnly": "npm run build && npm run test",
@@ -64,21 +79,30 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/node": "^22.0.0",
+    "@vitejs/plugin-vue": "^6.1.1",
     "eslint": "^9.39.5",
     "happy-dom": "^21.0.4",
     "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "svelte": "^5.60.2",
     "typescript": "^5.6.0",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "vue": "^3.5.47"
   },
   "bin": {
     "mudara": "./bin/mudara.mjs",
     "mudara-mcp": "./bin/mudara-mcp.mjs"
   },
   "peerDependencies": {
-    "playwright-core": ">=1.40",
     "eslint": ">=9",
-    "vite": ">=5"
+    "playwright-core": ">=1.40",
+    "vite": ">=5",
+    "react": ">=18",
+    "vue": ">=3.3",
+    "svelte": ">=5"
   },
   "peerDependenciesMeta": {
     "playwright-core": {
@@ -88,6 +112,15 @@
       "optional": true
     },
     "vite": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "svelte": {
       "optional": true
     }
   }
