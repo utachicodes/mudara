@@ -68,6 +68,7 @@ const FONT_SIZE_TOKENS: Record<number, string> = {
   30: "--md-text-3xl",
 };
 const MAX_SCALE_PX = 36;
+// Layout can land a designed 40px control at 39.9px, so allow half a pixel.
 const MIN_TARGET_PX = 40;
 const MIN_SELECT_RIGHT_PADDING_PX = 36;
 /** Overflow smaller than this is subpixel rounding, not a bug. */
@@ -706,7 +707,7 @@ export function auditUI(root: Element): AuditIssue[] {
       (element.tagName === "A" && element.hasAttribute("href"));
     if (isInteractive) {
       const height = targetHeight(element);
-      if (height > 0 && height < MIN_TARGET_PX) {
+      if (height > 0 && height < MIN_TARGET_PX - 0.5) {
         add(
           "touch-target-size",
           "warning",
