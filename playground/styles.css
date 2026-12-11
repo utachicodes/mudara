@@ -303,7 +303,7 @@ code {
 .hero__lead {
   margin: 0;
   color: var(--site-muted);
-  font-size: 21px;
+  font-size: var(--md-text-xl);
   line-height: 1.45;
   text-wrap: pretty;
 }
@@ -833,7 +833,7 @@ code {
 
 .section__lead {
   color: var(--site-muted);
-  font-size: 19px;
+  font-size: var(--md-text-lg);
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -892,7 +892,7 @@ code {
 .benefits h3 {
   margin: 18px 0 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: var(--md-text-2xl);
   font-weight: 500;
   line-height: 1.15;
   text-transform: none;

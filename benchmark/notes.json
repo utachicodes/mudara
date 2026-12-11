@@ -1,12 +1,8 @@
 {
-  "misses": {
-    "font-family-stylesheet": "Known gap, tracked in #29. The rule reads `element.style`, so a font family set in a stylesheet is invisible to it.",
-    "font-size-stylesheet": "Known gap, tracked in #29. The rule reads `element.style`, so a font size set in a stylesheet is invisible to it.",
-    "focus-outline-stylesheet": "Known gap, tracked in #29. The rule looks for `outline: none` in `element.style`, so a `:focus { outline: none }` rule in a stylesheet is invisible to it."
-  },
+  "misses": {},
   "crossTalk": {},
   "findings": [
-    "**Stylesheet blind spot (open, #29).** `font-family-off-scale`, `font-size-off-scale`, and `focus-outline-removed` catch every inline defect and none of the same defects set from a stylesheet (the \"from a stylesheet\" rows below). These rules read `element.style` only.",
+    "**Stylesheet-declared typography and focus styles were invisible (fixed in this change).** `font-family-off-scale`, `font-size-off-scale`, and `focus-outline-removed` read `element.style` only, so they caught every inline defect and none of the same defects set from a stylesheet (0 of 75). They now read the page's own style rules. Getting there took three corrections the benchmark exposed: a font family set once for the whole page is a decision, not a one-off, so only a family that differs from the page's dominant one is reported; an outline removed on `:focus` is excused only by an indicator that wins the cascade, not by any `:focus-visible` rule; and about a tenth of the stylesheet seeds never took effect because a more specific rule on the page won, so those seeds are now discarded.",
     "**Translucent backgrounds raised false alarms (fixed in this change).** A glass-style page with `rgba()` surfaces produced 21 false `text-contrast` reports on one clean page, because a 7% cream tint was treated as an opaque background. The audit now composites translucent layers, and semi-transparent text, over what is behind them. It also skips text over a background image or gradient, where the color cannot be known.",
     "**Pages with no explicit background were never checked for contrast (fixed in this change).** Faded text on the browser's default white canvas went unreported. The audit now assumes white there, unless the page opts into a dark color scheme.",
     "**The layout rules found real bugs in the benchmark's own pages.** One clean template overflowed at 390px because its buttons did not wrap. The rule was right and the template was wrong.",

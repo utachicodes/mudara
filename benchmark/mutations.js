@@ -141,7 +141,11 @@ export const MUTATIONS = [
       const el = pick(textElements(host), random);
       if (!el) return null;
       viaStylesheet(el, "font-family: Papyrus, fantasy;");
-      return { description: `${label(el)} font-family set in a stylesheet` };
+      return {
+        description: `${label(el)} font-family set in a stylesheet`,
+        // A more specific rule on the page can win, which would leave no defect.
+        verify: () => getComputedStyle(el).fontFamily.startsWith("Papyrus"),
+      };
     },
   },
   {
@@ -165,7 +169,10 @@ export const MUTATIONS = [
       if (!el) return null;
       const size = pick([13.5, 15, 17, 22, 26], random);
       viaStylesheet(el, `font-size: ${size}px;`);
-      return { description: `${label(el)} font-size ${size}px in a stylesheet` };
+      return {
+        description: `${label(el)} font-size ${size}px in a stylesheet`,
+        verify: () => Math.abs(Number.parseFloat(getComputedStyle(el).fontSize) - size) < 0.1,
+      };
     },
   },
   {
