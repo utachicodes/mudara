@@ -67,19 +67,20 @@ export async function runFixtures(fixtures) {
         }
       }
       if (fixture.requiresLayout) {
-        results.push({ ...fixture, status: "skipped", actual: [] });
+        results.push({ ...fixture, status: "skipped", actual: [], issues: [] });
         continue;
       }
       const host = window.document.createElement("div");
       window.document.body.append(host);
       host.innerHTML = fixture.html;
-      const actual = [...new Set(auditUI(host).map((issue) => issue.code))].sort();
+      const issues = auditUI(host);
+      const actual = [...new Set(issues.map((issue) => issue.code))].sort();
       host.remove();
       const expected = [...fixture.expect].sort();
       const missing = expected.filter((code) => !actual.includes(code));
       const unexpected = actual.filter((code) => !expected.includes(code));
       const status = missing.length || unexpected.length ? "failed" : "passed";
-      results.push({ ...fixture, status, actual, missing, unexpected });
+      results.push({ ...fixture, status, actual, missing, unexpected, issues });
     }
 
     const covered = AUDIT_RULES.filter((rule) =>

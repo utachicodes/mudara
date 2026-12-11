@@ -152,7 +152,39 @@ import { auditUI } from "mudara";
 const issues = auditUI(document.getElementById("app"));
 ```
 
-Each issue includes a stable code, severity, message, and CSS selector. Current checks:
+Each issue includes a stable code, severity, message, and selector, plus the evidence a person or coding agent needs to repair it without guessing:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `code` | `string` | Stable rule code from `AUDIT_RULES`. Match on this. |
+| `severity` | `"error" \| "warning"` | How serious the issue is. |
+| `message` | `string` | Human-readable explanation. The wording may change. |
+| `selector` | `string?` | A short description of the element, such as `select#status`. |
+| `expected` | `string?` | What the rule requires, such as `"16px"`, `"h2"`, or `">= 4.5:1"`. |
+| `observed` | `string?` | What the audit found, such as `"15px"`, `"h4"`, or `"2.85:1 (...)"`. |
+| `box` | `{ x, y, width, height }?` | The element's rendered box in CSS pixels, relative to the viewport. Omitted when there is no layout, as in happy-dom or jsdom. |
+| `fix` | `string?` | A concrete repair, such as `Set font-size to var(--md-text-sm) (14px).` |
+
+Every rule fills in `expected`, `observed`, and `fix`. Example output from a real browser:
+
+```json
+{
+  "code": "select-chevron-space",
+  "severity": "error",
+  "message": "select#status has only 4px of right padding, so text can collide with the dropdown arrow or border. Reserve at least 36px.",
+  "selector": "select#status",
+  "expected": "padding-right >= 36px",
+  "observed": "padding-right: 4px",
+  "box": { "x": 67.1, "y": 24, "width": 302, "height": 44 },
+  "fix": "Set padding-right to at least 36px, or use Mudara's Select, which reserves 44px for the chevron."
+}
+```
+
+`box` uses the same coordinates as a browser screenshot of the viewport, so a tool that captures one can crop or annotate the issue. With Playwright, for example, `page.screenshot({ clip: issue.box })` saves just the offending element.
+
+The new fields are optional and additive. Code that reads only `code`, `severity`, `message`, and `selector` keeps working unchanged.
+
+Current checks:
 
 - `no-em-dash`
 - `font-size-off-scale`

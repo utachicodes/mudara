@@ -1,10 +1,38 @@
 export type AuditSeverity = "error" | "warning";
 
+/** Where an element rendered, in CSS pixels relative to the viewport. */
+export interface AuditBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface AuditIssue {
+  /** Stable rule code from AUDIT_RULES. */
   code: string;
   severity: AuditSeverity;
+  /** Human-readable explanation. Wording may change; match on code instead. */
   message: string;
+  /** A short description of the element, such as `select#status`. */
   selector?: string;
+  /** What the rule requires, such as `"16px"` or `"h2"`. */
+  expected?: string;
+  /** What the audit found, such as `"15px"` or `"h4"`. */
+  observed?: string;
+  /**
+   * The element's rendered box. Omitted when there is no layout, as in
+   * happy-dom or jsdom. Use it to highlight or crop a screenshot.
+   */
+  box?: AuditBox;
+  /** A concrete repair a person or coding agent can apply. */
+  fix?: string;
+}
+
+interface IssueDetails {
+  expected?: string;
+  observed?: string;
+  fix?: string;
 }
 
 /** Every code auditUI can report. Stable: consumers may match on these. */
@@ -26,6 +54,15 @@ export const AUDIT_RULES = [
 export type AuditRule = (typeof AUDIT_RULES)[number];
 
 const ALLOWED_FONT_SIZES_PX = new Set([12, 13, 14, 16, 18, 20, 24, 30, 36]);
+const FONT_SIZE_TOKENS: Record<number, string> = {
+  12: "--md-text-xs",
+  14: "--md-text-sm",
+  16: "--md-text-base",
+  18: "--md-text-lg",
+  20: "--md-text-xl",
+  24: "--md-text-2xl",
+  30: "--md-text-3xl",
+};
 const MIN_TARGET_PX = 40;
 const MIN_SELECT_RIGHT_PADDING_PX = 36;
 
@@ -125,6 +162,33 @@ function targetHeight(element: Element): number {
   return element.getBoundingClientRect().height;
 }
 
+function boxOf(element: Element): AuditBox | undefined {
+  const rect = element.getBoundingClientRect();
+  if (!(rect.width > 0 || rect.height > 0)) return undefined;
+  const round = (value: number): number => Math.round(value * 10) / 10;
+  return { x: round(rect.x), y: round(rect.y), width: round(rect.width), height: round(rect.height) };
+}
+
+/** The allowed size closest to `size`. Ties go to the larger size, for legibility. */
+function nearestFontSize(size: number): number {
+  let best = 16;
+  for (const allowed of ALLOWED_FONT_SIZES_PX) {
+    const distance = Math.abs(allowed - size);
+    const bestDistance = Math.abs(best - size);
+    if (distance < bestDistance || (distance === bestDistance && allowed > best)) best = allowed;
+  }
+  return best;
+}
+
+function snippet(text: string, around: string, radius = 32): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const index = flat.indexOf(around);
+  if (index < 0) return flat.slice(0, radius * 2);
+  const start = Math.max(0, index - radius);
+  const end = Math.min(flat.length, index + around.length + radius);
+  return `${start > 0 ? "..." : ""}${flat.slice(start, end)}${end < flat.length ? "..." : ""}`;
+}
+
 /**
  * Flag the mistakes AI-generated interfaces repeat: arbitrary type sizes,
  * random fonts, em dashes, dropdown arrows colliding with text or borders,
@@ -137,13 +201,20 @@ export function auditUI(root: Element): AuditIssue[] {
     severity: AuditSeverity,
     message: string,
     element?: Element,
+    details: IssueDetails = {},
   ): void => {
-    issues.push({
+    const issue: AuditIssue = {
       code,
       severity,
       message,
       selector: element ? describe(element) : undefined,
-    });
+    };
+    if (details.expected !== undefined) issue.expected = details.expected;
+    if (details.observed !== undefined) issue.observed = details.observed;
+    const box = element ? boxOf(element) : undefined;
+    if (box) issue.box = box;
+    if (details.fix !== undefined) issue.fix = details.fix;
+    issues.push(issue);
   };
 
   const elements: Element[] = [];
@@ -171,6 +242,11 @@ export function auditUI(root: Element): AuditIssue[] {
       "warning",
       "Replace em dashes in UI copy with a colon, comma, period, or hyphen.",
       element,
+      {
+        expected: "no em dash",
+        observed: snippet(element.textContent ?? "", "\u2014"),
+        fix: "Rewrite the sentence with a colon, comma, or period instead of the em dash.",
+      },
     );
   }
 
@@ -184,7 +260,11 @@ export function auditUI(root: Element): AuditIssue[] {
 
     if (element.id) {
       if (seenIds.has(element.id)) {
-        add("duplicate-id", "error", `Duplicate id "${element.id}" breaks label and ARIA references.`, element);
+        add("duplicate-id", "error", `Duplicate id "${element.id}" breaks label and ARIA references.`, element, {
+          expected: "a unique id",
+          observed: `id="${element.id}" used more than once`,
+          fix: `Give this element a different id, and update any label for= or aria-* references that should point to it.`,
+        });
       } else {
         seenIds.set(element.id, element);
       }
@@ -196,16 +276,30 @@ export function auditUI(root: Element): AuditIssue[] {
         "warning",
         `${selector} sets a one-off font family. Use the Mudara type tokens instead of ad hoc fonts.`,
         element,
+        {
+          expected: "var(--md-font-sans) or var(--md-font-mono)",
+          observed: style.fontFamily,
+          fix: "Remove the inline font-family so the element inherits var(--md-font-sans), or use var(--md-font-mono) for code.",
+        },
       );
     }
     if (style.fontSize) {
       const size = Number.parseFloat(style.fontSize);
       if (style.fontSize.endsWith("px") && !ALLOWED_FONT_SIZES_PX.has(size)) {
+        const nearest = nearestFontSize(size);
+        const token = FONT_SIZE_TOKENS[nearest];
         add(
           "font-size-off-scale",
           "warning",
           `${selector} uses ${style.fontSize}, which is outside the type scale (12, 13, 14, 16, 18, 20, 24, 30, 36).`,
           element,
+          {
+            expected: `${nearest}px`,
+            observed: style.fontSize,
+            fix: token
+              ? `Set font-size to var(${token}) (${nearest}px).`
+              : `Set font-size to ${nearest}px, the nearest size on the scale.`,
+          },
         );
       }
     }
@@ -215,6 +309,11 @@ export function auditUI(root: Element): AuditIssue[] {
         "error",
         `${selector} removes its focus outline. Keep a visible focus indicator.`,
         element,
+        {
+          expected: "a visible focus indicator",
+          observed: `outline: ${style.outline}`,
+          fix: "Remove the inline outline, or replace it with a :focus-visible style such as outline: 2px solid var(--md-accent).",
+        },
       );
     }
 
@@ -227,13 +326,22 @@ export function auditUI(root: Element): AuditIssue[] {
           "warning",
           `${selector} skips from h${previousHeadingLevel} to h${level}. Headings should not skip levels.`,
           element,
+          {
+            expected: `h${previousHeadingLevel + 1}`,
+            observed: `h${level}`,
+            fix: `Change this heading to <h${previousHeadingLevel + 1}>, and style it with a class if it needs to look smaller.`,
+          },
         );
       }
       previousHeadingLevel = level;
     }
 
     if (element.tagName === "IMG" && !element.hasAttribute("alt")) {
-      add("img-alt", "error", `${selector} is missing alt text. Use alt="" only for decorative images.`, element);
+      add("img-alt", "error", `${selector} is missing alt text. Use alt="" only for decorative images.`, element, {
+        expected: 'an alt attribute: a description, or alt="" if decorative',
+        observed: "no alt attribute",
+        fix: 'Add alt="..." describing what the image shows, or alt="" if it is purely decorative.',
+      });
     }
 
     const isFormControl =
@@ -254,6 +362,13 @@ export function auditUI(root: Element): AuditIssue[] {
             ? `${selector} relies on placeholder text as its only label. Add a visible label.`
             : `${selector} has no accessible label.`,
           element,
+          {
+            expected: "a visible <label>",
+            observed: placeholder ? `placeholder "${placeholder}" only` : "no label",
+            fix: control.id
+              ? `Add <label for="${control.id}">...</label> before the control, or use Mudara's Field.`
+              : "Give the control an id and add <label for=\"that-id\">...</label>, or wrap it in a <label>, or use Mudara's Field.",
+          },
         );
       }
     }
@@ -266,6 +381,11 @@ export function auditUI(root: Element): AuditIssue[] {
           "error",
           `${selector} has only ${paddingRight}px of right padding, so text can collide with the dropdown arrow or border. Reserve at least ${MIN_SELECT_RIGHT_PADDING_PX}px.`,
           element,
+          {
+            expected: `padding-right >= ${MIN_SELECT_RIGHT_PADDING_PX}px`,
+            observed: `padding-right: ${paddingRight}px`,
+            fix: `Set padding-right to at least ${MIN_SELECT_RIGHT_PADDING_PX}px, or use Mudara's Select, which reserves 44px for the chevron.`,
+          },
         );
       }
     }
@@ -284,6 +404,11 @@ export function auditUI(root: Element): AuditIssue[] {
           "warning",
           `${selector} is ${Math.round(height)}px tall. Interactive targets should be at least ${MIN_TARGET_PX}px.`,
           element,
+          {
+            expected: `height >= ${MIN_TARGET_PX}px`,
+            observed: `height: ${Math.round(height)}px`,
+            fix: `Set min-height: ${MIN_TARGET_PX}px (Mudara primitives use 44px), or add vertical padding.`,
+          },
         );
       }
       const name =
@@ -299,6 +424,11 @@ export function auditUI(root: Element): AuditIssue[] {
           "error",
           `${selector} has no accessible name. Icon-only controls need an aria-label.`,
           element,
+          {
+            expected: "an accessible name",
+            observed: "no text, aria-label, or aria-labelledby",
+            fix: 'Add aria-label="..." naming the action, such as aria-label="Close dialog".',
+          },
         );
       }
     }
@@ -327,6 +457,11 @@ export function auditUI(root: Element): AuditIssue[] {
             "warning",
             `${selector} has a contrast ratio of ${ratio.toFixed(2)}:1, below the ${required}:1 needed for its text size.`,
             element,
+            {
+              expected: `>= ${required}:1`,
+              observed: `${ratio.toFixed(2)}:1 (${computed?.color} on ${backgroundValue})`,
+              fix: "Use var(--md-text) or var(--md-text-muted) for text, or darken the text or lighten the background until the ratio passes.",
+            },
           );
         }
       }
