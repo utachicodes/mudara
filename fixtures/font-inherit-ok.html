@@ -1,0 +1,8 @@
+<!--
+description: font-family set to inherit (what `font: inherit` writes) names no family, so it is not a one-off font. Must report nothing.
+expect: none
+-->
+<p style="font-family: var(--md-font-sans)">
+  <button type="button" style="font: inherit; min-height: 44px">Save</button>
+  <input aria-label="Name" style="font-family: inherit; min-height: 44px" />
+</p>

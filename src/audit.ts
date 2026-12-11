@@ -488,7 +488,7 @@ function collectAuthoredFacts(
         }
       }
       const rawFamily = style.fontFamily;
-      if (rawFamily && !FLUID_VALUE.test(rawFamily) && !/^(inherit|initial|unset|revert)/i.test(rawFamily)) {
+      if (rawFamily && !FLUID_VALUE.test(rawFamily) && !CSS_INHERITS.test(rawFamily)) {
         if (!tokens.has(normalizeFamily(rawFamily)) && !allowedFamilies.has(primaryFamily(rawFamily))) {
           for (const element of matching(root, rule.selectorText, inScope)) {
             const computed = normalizeFamily(view.getComputedStyle(element).fontFamily);
@@ -634,6 +634,7 @@ export function auditWithElements(root: Element, options: AuditOptions = {}): Lo
 
     if (
       style.fontFamily &&
+      !CSS_INHERITS.test(style.fontFamily) &&
       !style.fontFamily.includes("var(--md-font") &&
       !allowedFamilies.has(primaryFamily(style.fontFamily))
     ) {
@@ -822,7 +823,7 @@ export function auditWithElements(root: Element, options: AuditOptions = {}): Lo
       element.tagName === "TEXTAREA" ||
       (element.tagName === "INPUT" && (element as HTMLInputElement).type !== "hidden") ||
       (element.tagName === "A" && element.hasAttribute("href"));
-    if (isInteractive) {
+    if (isInteractive && !inClosedDetails(element)) {
       const height = targetHeight(element);
       if (height > 0 && height < minTarget - 0.5) {
         add(
@@ -1028,6 +1029,26 @@ function isInteractive(element: Element): boolean {
   );
 }
 
+/**
+ * A font-family of inherit, initial, unset or revert names no family, so it is not a
+ * one-off font. This is what `font: inherit` on a button or input writes.
+ */
+const CSS_INHERITS = /^\s*(inherit|initial|unset|revert|revert-layer)\s*$/i;
+
+/**
+ * True for an element inside the content of a closed <details>. The browser does not
+ * render that content, so it has no tap target to measure and nothing that can overflow.
+ * The <summary> stays visible.
+ */
+function inClosedDetails(element: Element): boolean {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    if (node.tagName !== "DETAILS" || node.hasAttribute("open")) continue;
+    const summary = Array.from(node.children).find((child) => child.tagName === "SUMMARY");
+    if (!(summary && summary.contains(element))) return true;
+  }
+  return false;
+}
+
 /** Hidden, transparent, or explicitly decorative: never a collision victim or culprit. */
 function isDecorative(element: Element, style: CSSStyleDeclaration | undefined): boolean {
   if (element.closest('[aria-hidden="true"]')) return true;
@@ -1065,7 +1086,7 @@ function auditLayout(root: Element, elements: Element[], add: AddIssue): void {
     if (!styles.has(element)) styles.set(element, computedStyle(element));
     return styles.get(element);
   };
-  const laidOut = elements.filter((element) => rectOf(element) !== undefined);
+  const laidOut = elements.filter((element) => rectOf(element) !== undefined && !inClosedDetails(element));
   if (laidOut.length === 0) return;
 
   // Overflow and clipping. Measured from the boxes of text runs and in-flow
@@ -1211,7 +1232,7 @@ function auditLayout(root: Element, elements: Element[], add: AddIssue): void {
     // An in-flow child that is wider or taller than its container.
     let culprit: { element: Element; axis: "x" | "y"; amount: number } | undefined;
     for (const child of Array.from(container.children)) {
-      if (!rectOf(child) || isInlineLevel(child)) continue;
+      if (!rectOf(child) || isInlineLevel(child) || inClosedDetails(child)) continue;
       const childStyle = styleOf(child);
       if (isDecorative(child, childStyle)) continue;
       if (childStyle?.position === "absolute" || childStyle?.position === "fixed") continue;
@@ -1283,7 +1304,7 @@ function auditLayout(root: Element, elements: Element[], add: AddIssue): void {
     const siblings = Array.from(parent.children)
       .slice(0, MAX_OVERLAP_SIBLINGS)
       .filter((child) => {
-        if (!rectOf(child) || !bearsContent(child)) return false;
+        if (!rectOf(child) || !bearsContent(child) || inClosedDetails(child)) return false;
         const style = styleOf(child);
         // Fixed and sticky elements are checked against all content below.
         if (style?.position === "fixed" || style?.position === "sticky") return false;
