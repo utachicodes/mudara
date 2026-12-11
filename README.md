@@ -354,6 +354,18 @@ The plugin audits the page in your own browser tab, reruns it as you edit, and r
 the terminal and a small overlay. Dev server only; production builds are untouched. See
 [docs/vite.md](docs/vite.md) for options and troubleshooting.
 
+## Inspect state and audit results (devtools)
+
+```js
+import { installDevtools } from "mudara/devtools";
+
+installDevtools({ states: { ui } }).open();
+```
+
+An in-page panel with a live state tree and the audit issues. Selecting an issue
+highlights its element on the page. It is a separate entry point, so apps that never
+import it ship none of it. It is not a browser extension. See [docs/devtools.md](docs/devtools.md).
+
 ## API
 
 Reactivity:
