@@ -38,7 +38,11 @@ expect: select-chevron-space
 
 Matching is exact on the set of codes, so a fixture fails on a missing code and
 on an unexpected one. Keep each fixture focused on one failure, and make the
-rest of the markup correct: give inputs labels and buttons names.
+rest of the markup correct: give inputs labels and buttons names, and give
+interactive controls `min-height: 44px`. Browsers render unstyled controls
+about 20px tall, so without it a fixture also trips `touch-target-size` in a
+real browser, even though the Node runner, which has no layout, would not see
+it.
 
 ## Adding a fixture
 
