@@ -5,6 +5,7 @@ import {
   untrack,
   type Dispose,
 } from "./reactivity.js";
+import { host } from "./host.js";
 
 export type { Dispose } from "./reactivity.js";
 export {
@@ -38,6 +39,23 @@ export type Component<P extends Props = Props> = (
   children: Child[],
 ) => Child;
 
+const newElement = (tag: string): Element =>
+  host ? host.element(tag) : document.createElement(tag);
+const newText = (data: string): Text =>
+  host ? host.text(data) : document.createTextNode(data);
+const newFragment = (): DocumentFragment =>
+  host ? host.fragment() : document.createDocumentFragment();
+const place = (parent: Node, child: Node): void => {
+  if (host) host.append(parent, child);
+  else parent.appendChild(child);
+};
+const insertBefore = (anchor: ChildNode, node: Node): void => {
+  if (host) host.before(anchor, node);
+  else anchor.before(node);
+};
+const isNode = (value: unknown): value is Node =>
+  typeof value === "object" && value !== null && typeof (value as Node).nodeType === "number";
+
 function toText(value: unknown): string {
   if (value === null || value === undefined || typeof value === "boolean") return "";
   return String(value);
@@ -60,42 +78,42 @@ function appendChild(parent: Node, child: Child): void {
     return;
   }
   if (typeof child === "function") {
-    parent.appendChild(dynamicChild(child as () => unknown));
+    place(parent, dynamicChild(child as () => unknown));
     return;
   }
-  if (child instanceof Node) {
-    parent.appendChild(child);
+  if (isNode(child)) {
+    place(parent, child);
     return;
   }
-  parent.appendChild(document.createTextNode(String(child)));
+  place(parent, newText(String(child)));
 }
 
 function normalizeNode(value: unknown): Node {
-  if (value instanceof Node) return value;
+  if (isNode(value)) return value;
   if (typeof value === "function") return normalizeNode((value as () => unknown)());
   if (Array.isArray(value)) {
-    const fragment = document.createDocumentFragment();
+    const fragment = newFragment();
     appendChild(fragment, value as Child);
     return fragment;
   }
-  return document.createTextNode(toText(value));
+  return newText(toText(value));
 }
 
 function normalizeSingle(value: unknown): Node {
   const node = normalizeNode(value);
-  if (node instanceof DocumentFragment) {
-    const wrapper = document.createElement("span");
+  if (node.nodeType === 11) {
+    const wrapper = newElement("span") as HTMLElement;
     wrapper.style.display = "contents";
-    wrapper.appendChild(node);
+    place(wrapper, node);
     return wrapper;
   }
   return node;
 }
 
 function dynamicChild(fn: () => unknown): Node {
-  const anchor = document.createTextNode("");
-  const holder = document.createDocumentFragment();
-  holder.appendChild(anchor);
+  const anchor = newText("");
+  const holder = newFragment();
+  place(holder, anchor);
 
   let current: Node | undefined;
   let currentText: Text | undefined;
@@ -119,9 +137,9 @@ function dynamicChild(fn: () => unknown): Node {
     const created = createOwner(() => untrack(() => normalizeSingle(value)));
     disposeBranch = created.dispose;
     const node = created.result;
-    currentText = isTextValue(value) && node instanceof Text ? node : undefined;
+    currentText = isTextValue(value) && node.nodeType === 3 ? (node as Text) : undefined;
     if (isTextValue(value) && currentText) currentText.data = toText(value);
-    anchor.before(node);
+    insertBefore(anchor, node);
     current = node;
   });
 
@@ -129,14 +147,14 @@ function dynamicChild(fn: () => unknown): Node {
 }
 
 export function Fragment(_props: Props, children: Child[]): Node {
-  const fragment = document.createDocumentFragment();
+  const fragment = newFragment();
   for (const child of children) appendChild(fragment, child);
   return fragment;
 }
 
 function isPropsObject(value: unknown): value is Props {
   if (typeof value !== "object" || value === null) return false;
-  if (value instanceof Node || Array.isArray(value)) return false;
+  if (isNode(value) || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value) as unknown;
   return proto === Object.prototype || proto === null;
 }
@@ -149,7 +167,7 @@ function attributeName(name: string): string {
 
 function applyProp(element: Element, name: string, value: unknown): void {
   const attr = attributeName(name);
-  if (attr === "style" && typeof value === "object" && value !== null && !(value instanceof Node)) {
+  if (attr === "style" && typeof value === "object" && value !== null && !isNode(value)) {
     const style = (element as HTMLElement).style;
     for (const [key, styleValue] of Object.entries(value as Record<string, unknown>)) {
       if (styleValue === null || styleValue === undefined) continue;
@@ -227,7 +245,7 @@ export function h(
     return normalizeNode(result);
   }
 
-  const element = document.createElement(tag);
+  const element = newElement(tag);
   if (props) applyProps(element, props);
   for (const child of children) appendChild(element, child);
   return element;
@@ -236,13 +254,13 @@ export function h(
 /** Dynamic text node. The getter is tracked; only the text changes. */
 export function text(value: unknown): Text {
   if (typeof value === "function") {
-    const node = document.createTextNode("");
+    const node = newText("");
     effect(() => {
       node.data = toText((value as () => unknown)());
     });
     return node;
   }
-  return document.createTextNode(toText(value));
+  return newText(toText(value));
 }
 
 /**
@@ -275,9 +293,9 @@ export function each<T>(
   renderItem: (item: T, index: number) => Child,
   keyFn?: (item: T, index: number) => unknown,
 ): Node {
-  const anchor = document.createTextNode("");
-  const holder = document.createDocumentFragment();
-  holder.appendChild(anchor);
+  const anchor = newText("");
+  const holder = newFragment();
+  place(holder, anchor);
   const entries = new Map<unknown, EachEntry>();
 
   const removeEntry = (entry: EachEntry): void => {
@@ -321,7 +339,7 @@ export function each<T>(
       }
     }
 
-    for (const entry of ordered) anchor.before(entry.node);
+    for (const entry of ordered) insertBefore(anchor, entry.node);
   });
 
   return holder;

@@ -17,14 +17,6 @@ const pendingEffects = new Set<EffectRecord>();
 
 export function createOwner<T>(fn: () => T): { result: T; dispose: Dispose } {
   const owner: Owner = { disposers: new Set(), disposed: false };
-  const previous = activeOwner;
-  activeOwner = owner;
-  let result: T;
-  try {
-    result = fn();
-  } finally {
-    activeOwner = previous;
-  }
   let disposed = false;
   const dispose: Dispose = () => {
     if (disposed) return;
@@ -33,6 +25,18 @@ export function createOwner<T>(fn: () => T): { result: T; dispose: Dispose } {
     for (const disposeChild of [...owner.disposers]) disposeChild();
     owner.disposers.clear();
   };
+  const previous = activeOwner;
+  activeOwner = owner;
+  let result: T;
+  try {
+    result = fn();
+  } catch (error) {
+    // Do not leak the effects created before the throw.
+    dispose();
+    throw error;
+  } finally {
+    activeOwner = previous;
+  }
   return { result, dispose };
 }
 
