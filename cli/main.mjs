@@ -6,7 +6,22 @@ import { buildReport, exitCodeFor, renderMarkdown, renderReport } from "./report
 import { buildFixReport, fixExitCode, renderFixReport, runFix } from "./fix.mjs";
 import { ConfigError } from "../config/index.mjs";
 import { loadConfig } from "./config.mjs";
+import { renderInit, runInit } from "./init.mjs";
 import { RuntimeError, auditTargets } from "./run.mjs";
+
+/** Ask a question on the terminal, or return null when stdin is not one. */
+function defaultAsk() {
+  if (!process.stdin.isTTY) return null;
+  return async (question) => {
+    const { createInterface } = await import("node:readline/promises");
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      return await rl.question(question);
+    } finally {
+      rl.close();
+    }
+  };
+}
 
 async function version() {
   const manifest = new URL("../package.json", import.meta.url);
@@ -26,6 +41,11 @@ export async function main(argv, io = { out: (text) => process.stdout.write(text
     }
     if (command.command === "version") {
       io.out(`${await version()}\n`);
+      return 0;
+    }
+    if (command.command === "init") {
+      const result = await runInit(command.options, "ask" in io ? io.ask : defaultAsk());
+      io.out(renderInit(result, command.options));
       return 0;
     }
     const { options: auditConfig } = await loadConfig({ path: command.options.config, disabled: command.options.noConfig });
