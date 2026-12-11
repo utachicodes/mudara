@@ -70,6 +70,7 @@ export const FONT_SIZE_TOKENS: Readonly<Record<number, string>> = {
   24: "--md-text-2xl",
   30: "--md-text-3xl",
 };
+// Layout can land a designed 40px control at 39.9px, so the rule allows half a pixel.
 /** Smallest height, in px, the touch target rule accepts. */
 export const MIN_TARGET_PX = 40;
 /** Right padding a select needs so text clears the chevron. */
@@ -465,7 +466,7 @@ export function auditWithElements(root: Element): LocatedIssue[] {
       (element.tagName === "A" && element.hasAttribute("href"));
     if (isInteractive) {
       const height = targetHeight(element);
-      if (height > 0 && height < MIN_TARGET_PX) {
+      if (height > 0 && height < MIN_TARGET_PX - 0.5) {
         add(
           "touch-target-size",
           "warning",
