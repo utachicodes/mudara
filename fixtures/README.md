@@ -43,6 +43,7 @@ expect: select-chevron-space
 | `description` | yes | One sentence on what is broken. |
 | `expect` | yes, unless `pending` | Comma-separated audit codes. The audit must report exactly these, no more and no fewer. Use `none` for a clean screen. |
 | `requires` | no | `layout` when a rule measures rendered geometry. The happy-dom runner has no layout engine, so it lists these fixtures as skipped; the browser runner runs them at 1280x800 with `mudara/styles.css` loaded. |
+| `autofix` | no | What `mudara fix` should do with the fixture: `fixes` (every issue gets a safe fix), `hints` (nothing is fixed, each issue becomes a hint), or `mixed`. `test/fix-browser.test.mjs` checks the fixtures marked `fixes` end to end. |
 | `pending` | no | Codes for rules that do not exist yet, such as `layout-overflow` (#3). Reported, never run. |
 
 Matching is exact on the set of codes, so a fixture fails on a missing code and

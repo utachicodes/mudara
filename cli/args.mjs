@@ -5,10 +5,11 @@ export class UsageError extends Error {}
 export const FORMATS = ["json", "markdown"];
 export const FAIL_ON = ["error", "warning", "none"];
 
-export const HELP = `mudara audit: run the Mudara UX audit against rendered pages
+export const HELP = `mudara: audit rendered pages and fix what can be fixed safely
 
 Usage
   mudara audit <target...> [options]
+  mudara fix <file.html...> [options]
 
 A target is an http(s) URL or a path to an HTML file. Files are served from a
 local static server so absolute asset paths such as /dist/index.js resolve.
@@ -30,6 +31,12 @@ Options
   --browser <path>           Chrome or Chromium binary (or set MUDARA_CHROME)
   -h, --help                 Show this help
   -v, --version              Show the version
+
+fix options
+  --write                    Apply the fixes. Without it, fix is a dry run that
+                             shows the proposed changes and writes nothing.
+                             Fixes are written only if a rerun of the audit
+                             confirms each one worked and nothing new appeared.
 
 Exit codes
   0  no issues at or above --fail-on
@@ -67,6 +74,7 @@ export function parseCli(argv) {
         wait: { type: "string", default: "300" },
         serve: { type: "string" },
         browser: { type: "string" },
+        write: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "v", default: false },
       },
@@ -80,8 +88,13 @@ export function parseCli(argv) {
 
   const [command, ...targets] = positionals;
   if (command === undefined) return { command: "help" };
-  if (command !== "audit") throw new UsageError(`unknown command "${command}". Try: mudara audit <target>`);
-  if (targets.length === 0) throw new UsageError("audit needs at least one URL or HTML file");
+  if (command !== "audit" && command !== "fix") {
+    throw new UsageError(`unknown command "${command}". Try: mudara audit <target> or mudara fix <file>`);
+  }
+  if (targets.length === 0) {
+    throw new UsageError(command === "fix" ? "fix needs at least one HTML file" : "audit needs at least one URL or HTML file");
+  }
+  if (values.write && command !== "fix") throw new UsageError("--write only applies to mudara fix");
   if (!FORMATS.includes(values.format)) {
     throw new UsageError(`--format must be one of ${FORMATS.join(", ")}, got "${values.format}"`);
   }
@@ -89,9 +102,10 @@ export function parseCli(argv) {
     throw new UsageError(`--fail-on must be one of ${FAIL_ON.join(", ")}, got "${values["fail-on"]}"`);
   }
   return {
-    command: "audit",
+    command,
     targets,
     options: {
+      write: values.write,
       format: values.format,
       output: values.output,
       markdownOutput: values["markdown-output"],

@@ -21,7 +21,7 @@ const TYPES = {
   ".woff2": "font/woff2",
 };
 
-function startServer(root) {
+function startServer(root, overrides) {
   const server = createServer(async (request, response) => {
     let path;
     try {
@@ -37,7 +37,7 @@ function startServer(root) {
     }
     try {
       if ((await stat(file)).isDirectory()) file = join(file, "index.html");
-      const body = await readFile(file);
+      const body = overrides?.has(file) ? overrides.get(file) : await readFile(file);
       response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
       response.end(body);
     } catch {
@@ -54,7 +54,7 @@ async function auditScript() {
   const source = await readFile(join(here, "..", "dist", "audit.js"), "utf8").catch(() => {
     throw new RuntimeError("dist/audit.js is missing. Run `npm run build` first.");
   });
-  return `${source.replace(/^export /gm, "")}\nwindow.__mudaraAudit = { auditUI };`;
+  return `${source.replace(/^export /gm, "")}\nwindow.__mudaraAudit = { auditUI, auditWithElements };`;
 }
 
 async function loadChromium() {
@@ -76,7 +76,10 @@ async function launch(chromium, browser) {
 }
 
 /**
- * Audit every target. Returns `[{ target, url, issues }]` in order (`url` is null for files). Throws
+ * Audit every target. Returns `[{ target, url, issues }]` in order (`url` is null for files).
+ * Internal options for the fixer: `overrides` (a Map of absolute file path to the text
+ * to serve instead) and `withSource` (each issue also carries `src`, the index of its
+ * start tag in the source, or null). Throws
  * RuntimeError for anything that stops the run: a missing file, a page that
  * will not load, a root selector that matches nothing.
  */
@@ -99,7 +102,7 @@ export async function auditTargets(targets, options) {
     const root = options.serve ? resolve(options.serve) : inside ? cwd : resolve(file, "..");
     const within = relative(root, file);
     if (within.startsWith("..")) throw new RuntimeError(`${target} is outside the --serve directory ${root}`);
-    if (!servers.has(root)) servers.set(root, await startServer(root));
+    if (!servers.has(root)) servers.set(root, await startServer(root, options.overrides));
     const { port } = servers.get(root).address();
     resolved.push({
       target,
@@ -125,15 +128,22 @@ export async function auditTargets(targets, options) {
         if (options.wait > 0) await page.waitForTimeout(options.wait);
         await page.addScriptTag({ content: script });
         const outcome = await page.evaluate(
-          ({ root, exclude }) => {
+          ({ root, exclude, withSource }) => {
             for (const selector of exclude) {
               for (const element of document.querySelectorAll(selector)) element.remove();
             }
             const element = document.querySelector(root);
             if (!element) return { missing: true };
-            return { issues: window.__mudaraAudit.auditUI(element) };
+            if (!withSource) return { issues: window.__mudaraAudit.auditUI(element) };
+            // The fixer asks for each issue's start tag in the source (see cli/source.mjs).
+            return {
+              issues: window.__mudaraAudit.auditWithElements(element).map(({ issue, element: target }) => {
+                const marker = target?.getAttribute("data-mudara-src");
+                return { ...issue, src: marker === null || marker === undefined ? null : Number(marker) };
+              }),
+            };
           },
-          { root: options.root, exclude: options.exclude },
+          { root: options.root, exclude: options.exclude, withSource: Boolean(options.withSource) },
         );
         if (outcome.missing) throw new RuntimeError(`--root "${options.root}" matched nothing in ${target}`);
         results.push({ target, url, issues: outcome.issues });
