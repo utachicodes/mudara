@@ -87,3 +87,17 @@ test("--width changes the viewport the page is audited at", async () => {
   const { out } = await run("audit", "fixtures/clean-form.html", "--width", "390", "--height", "700", "--format", "json");
   assert.deepEqual(JSON.parse(out).targets[0].viewport, { width: 390, height: 700 });
 });
+
+test("--markdown-output writes Markdown beside a JSON report from one run", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "mudara-cli-"));
+  try {
+    const json = join(dir, "report.json");
+    const markdown = join(dir, "report.md");
+    const { code } = await run("audit", "fixtures/missing-alt-text.html", "--format", "json", "--output", json, "--markdown-output", markdown);
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(await readFile(json, "utf8")).summary.error, 1);
+    assert.match(await readFile(markdown, "utf8"), /^# Mudara audit[\s\S]*img-alt/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

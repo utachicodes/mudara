@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import { HELP, UsageError, parseCli } from "./args.mjs";
-import { buildReport, exitCodeFor, renderReport } from "./report.mjs";
+import { buildReport, exitCodeFor, renderMarkdown, renderReport } from "./report.mjs";
 import { RuntimeError, auditTargets } from "./run.mjs";
 
 async function version() {
@@ -28,6 +28,9 @@ export async function main(argv, io = { out: (text) => process.stdout.write(text
     const results = await auditTargets(command.targets, command.options);
     const report = buildReport(results, command.options, await version());
     const text = renderReport(report, command.options.format);
+    if (command.options.markdownOutput) {
+      await writeFile(command.options.markdownOutput, renderMarkdown(report));
+    }
     if (command.options.output) {
       await writeFile(command.options.output, text);
       io.err(`mudara: wrote ${command.options.output}\n`);

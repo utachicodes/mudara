@@ -16,6 +16,8 @@ local static server so absolute asset paths such as /dist/index.js resolve.
 Options
   --format <json|markdown>   Report format (default markdown)
   --output <file>            Write the report to a file instead of stdout
+  --markdown-output <file>   Also write the Markdown report to a file, whatever
+                             --format is (one run gives JSON and Markdown)
   --fail-on <level>          Exit 1 at this severity or worse: error (default),
                              warning, or none
   --root <selector>          Audit inside this element (default body)
@@ -56,6 +58,7 @@ export function parseCli(argv) {
       options: {
         format: { type: "string", default: "markdown" },
         output: { type: "string" },
+        "markdown-output": { type: "string" },
         "fail-on": { type: "string", default: "error" },
         root: { type: "string", default: "body" },
         exclude: { type: "string", multiple: true, default: [] },
@@ -91,6 +94,7 @@ export function parseCli(argv) {
     options: {
       format: values.format,
       output: values.output,
+      markdownOutput: values["markdown-output"],
       failOn: values["fail-on"],
       root: values.root,
       exclude: values.exclude,
