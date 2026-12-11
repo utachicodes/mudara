@@ -1,0 +1,49 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
+import { HELP, UsageError, parseCli } from "./args.mjs";
+import { buildReport, exitCodeFor, renderReport } from "./report.mjs";
+import { RuntimeError, auditTargets } from "./run.mjs";
+
+async function version() {
+  const manifest = new URL("../package.json", import.meta.url);
+  return JSON.parse(await readFile(fileURLToPath(manifest), "utf8")).version;
+}
+
+/**
+ * Run the CLI. Returns the exit code instead of exiting, so tests can call it.
+ * `io` carries stdout and stderr writers.
+ */
+export async function main(argv, io = { out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text) }) {
+  try {
+    const command = parseCli(argv);
+    if (command.command === "help") {
+      io.out(HELP);
+      return 0;
+    }
+    if (command.command === "version") {
+      io.out(`${await version()}\n`);
+      return 0;
+    }
+    const results = await auditTargets(command.targets, command.options);
+    const report = buildReport(results, command.options, await version());
+    const text = renderReport(report, command.options.format);
+    if (command.options.output) {
+      await writeFile(command.options.output, text);
+      io.err(`mudara: wrote ${command.options.output}\n`);
+    } else {
+      io.out(text);
+    }
+    return exitCodeFor(report, command.options.failOn);
+  } catch (error) {
+    if (error instanceof UsageError) {
+      io.err(`mudara: ${error.message}\nRun \`mudara --help\` for usage.\n`);
+      return 2;
+    }
+    if (error instanceof RuntimeError) {
+      io.err(`mudara: ${error.message}\n`);
+      return 2;
+    }
+    throw error;
+  }
+}
