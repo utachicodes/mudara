@@ -105,15 +105,15 @@ fixes. It is meant for a pull-request comment or a coding agent's next prompt.
 
 ## In CI
 
+Use the GitHub Action, which uploads the report, writes the job summary and gates
+the job. See [ci.md](ci.md). To call the CLI directly:
+
 ```yaml
-- run: npm ci
-- run: npm run build
 - run: npx mudara audit ./dist/index.html --fail-on warning --output audit.md
-- if: always()
-  run: cat audit.md >> "$GITHUB_STEP_SUMMARY"
 ```
 
-GitHub's Ubuntu runners include Chrome.
+`--markdown-output <file>` writes the Markdown report in the same run as a JSON
+one, so you can gate on JSON and publish Markdown without opening Chrome twice.
 
 ## Using it from an agent
 
