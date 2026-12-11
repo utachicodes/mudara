@@ -289,6 +289,16 @@ It fixes four things in inline styles (off-scale sizes, select padding, removed 
 
 For coding agents that speak MCP, `mudara-mcp` exposes the audit, a dry-run fix, an apply-fix, and the rule docs as tools and resources. See [docs/mcp.md](docs/mcp.md).
 
+## Set up a project
+
+```sh
+npx mudara init
+```
+
+Creates a starter config, an example screen that passes the audit, an `AGENTS.md` block that
+teaches coding agents the audit loop, and an `audit:ui` script. It asks before writing and
+never replaces your files without confirmation. See [docs/init.md](docs/init.md).
+
 ## Team config
 
 Teams can set their own fonts, type scale, thresholds, banned copy, required patterns, and
