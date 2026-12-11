@@ -289,6 +289,25 @@ It fixes four things in inline styles (off-scale sizes, select padding, removed 
 
 For coding agents that speak MCP, `mudara-mcp` exposes the audit, a dry-run fix, an apply-fix, and the rule docs as tools and resources. See [docs/mcp.md](docs/mcp.md).
 
+## Team config
+
+Teams can set their own fonts, type scale, thresholds, banned copy, required patterns, and
+custom rules in `mudara.config.mjs`. With no file the audit is unchanged.
+
+```js
+import { defineConfig } from "mudara/config";
+
+export default defineConfig({
+  typeScale: [14, 16, 20, 32],
+  fontFamilies: ["Inter"],
+  bannedCopy: ["lorem ipsum"],
+  rules: { "no-em-dash": "off" },
+});
+```
+
+The CLI, the MCP server and the Vite plugin all read it. Errors list every problem at once.
+See [docs/config.md](docs/config.md).
+
 ## Feedback while you develop (Vite)
 
 ```js

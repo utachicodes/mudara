@@ -70,6 +70,7 @@ argument.
 ## Safety
 
 - File targets must stay inside the project folder (`--base`, default the current directory).
+- The project's [team config](config.md) (`mudara.config.*` in that folder) applies to every audit and fix. It is re-read on each call, so edits take effect without a restart. A broken config is a tool error that lists the problems.
   The check follows symlinks, so a link inside the project cannot lead outside it.
 - Fixes only edit `.html` and `.htm` files, and only style attributes, and only after the
   rerun passes.
