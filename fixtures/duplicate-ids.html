@@ -1,0 +1,8 @@
+<!--
+description: Two controls that share an id, so the second label points at the wrong field.
+expect: duplicate-id
+-->
+<label for="name">First name</label>
+<input id="name" type="text" />
+<label for="name">Last name</label>
+<input id="name" type="text" />
