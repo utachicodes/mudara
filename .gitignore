@@ -4,3 +4,4 @@ dist/
 site/
 .vercel
 .fix-test-*/
+.agent-copy/
