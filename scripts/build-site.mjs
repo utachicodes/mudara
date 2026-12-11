@@ -8,5 +8,6 @@ await cp("playground", "site/playground", { recursive: true });
 await cp("gallery", "site/gallery", { recursive: true });
 await mkdir("site/examples", { recursive: true });
 await cp("examples/specs", "site/examples/specs", { recursive: true });
+await cp("examples/ssr", "site/examples/ssr", { recursive: true });
 await cp("playground/index.html", "site/index.html");
 console.log("Static site written to site/");
