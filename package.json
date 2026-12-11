@@ -21,7 +21,9 @@
     "build": "tsc -p tsconfig.json && node scripts/build-assets.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "fixtures": "npm run build && node scripts/fixtures.mjs",
+    "fixtures:browser": "npm run build && node scripts/fixtures-browser.mjs",
     "test": "npm run build && node --test test/reactivity.test.mjs test/dom.test.mjs test/package.test.mjs test/fixtures.test.mjs test/audit-details.test.mjs",
+    "test:browser": "npm run build && node --test test/browser.test.mjs",
     "dev": "npm run build && node scripts/dev.mjs",
     "prepublishOnly": "npm run build && npm run test",
     "build:site": "npm run build && node scripts/build-site.mjs"
@@ -44,6 +46,7 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "happy-dom": "^21.0.4",
+    "playwright-core": "^1.66.0",
     "typescript": "^5.6.0"
   }
 }

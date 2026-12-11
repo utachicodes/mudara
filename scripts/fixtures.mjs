@@ -61,11 +61,7 @@ export async function runFixtures(fixtures) {
     const { auditUI, AUDIT_RULES } = await import(join(root, "dist", "index.js"));
     const results = [];
     for (const fixture of fixtures) {
-      for (const code of fixture.expect) {
-        if (!AUDIT_RULES.includes(code)) {
-          throw new Error(`${fixture.name}: expects unknown rule "${code}". Use pending for planned rules.`);
-        }
-      }
+      checkKnownRules(fixture, AUDIT_RULES);
       if (fixture.requiresLayout) {
         results.push({ ...fixture, status: "skipped", actual: [], issues: [] });
         continue;
@@ -74,35 +70,60 @@ export async function runFixtures(fixtures) {
       window.document.body.append(host);
       host.innerHTML = fixture.html;
       const issues = auditUI(host);
-      const actual = [...new Set(issues.map((issue) => issue.code))].sort();
       host.remove();
-      const expected = [...fixture.expect].sort();
-      const missing = expected.filter((code) => !actual.includes(code));
-      const unexpected = actual.filter((code) => !expected.includes(code));
-      const status = missing.length || unexpected.length ? "failed" : "passed";
-      results.push({ ...fixture, status, actual, missing, unexpected, issues });
+      results.push(compareFixture(fixture, issues));
     }
-
-    const covered = AUDIT_RULES.filter((rule) =>
-      results.some((result) => result.status === "passed" && result.expect.includes(rule)),
-    );
-    const layoutOnly = AUDIT_RULES.filter(
-      (rule) =>
-        !covered.includes(rule) &&
-        results.some((result) => result.status === "skipped" && result.expect.includes(rule)),
-    );
-    const missingRules = AUDIT_RULES.filter(
-      (rule) => !covered.includes(rule) && !layoutOnly.includes(rule),
-    );
-    const pending = [...new Set(results.flatMap((result) => result.pending))].sort();
-    return { results, covered, layoutOnly, missingRules, pending };
+    return summarize(results, AUDIT_RULES);
   } finally {
     window.happyDOM.abort();
     for (const [key, value] of Object.entries(previous)) globalThis[key] = value;
   }
 }
 
-function report(summary) {
+export function checkKnownRules(fixture, rules) {
+  for (const code of fixture.expect) {
+    if (!rules.includes(code)) {
+      throw new Error(`${fixture.name}: expects unknown rule "${code}". Use pending for planned rules.`);
+    }
+  }
+}
+
+/** Exact set comparison: a missing code and an unexpected code both fail. */
+export function compareFixture(fixture, issues) {
+  const actual = [...new Set(issues.map((issue) => issue.code))].sort();
+  const expected = [...fixture.expect].sort();
+  const missing = expected.filter((code) => !actual.includes(code));
+  const unexpected = actual.filter((code) => !expected.includes(code));
+  const status = missing.length || unexpected.length ? "failed" : "passed";
+  return { ...fixture, status, actual, missing, unexpected, issues };
+}
+
+export function summarize(results, rules) {
+  const covered = rules.filter((rule) =>
+    results.some((result) => result.status === "passed" && result.expect.includes(rule)),
+  );
+  const layoutOnly = rules.filter(
+    (rule) =>
+      !covered.includes(rule) &&
+      results.some((result) => result.status === "skipped" && result.expect.includes(rule)),
+  );
+  const missingRules = rules.filter((rule) => !covered.includes(rule) && !layoutOnly.includes(rule));
+  const pending = [...new Set(results.flatMap((result) => result.pending))].sort();
+  return { results, covered, layoutOnly, missingRules, pending };
+}
+
+export function printSummary(summary) {
+  if (process.argv.includes("--json")) {
+    const { results, ...rest } = summary;
+    const compact = results.map(({ html, ...result }) => result);
+    console.log(JSON.stringify({ ...rest, results: compact }, null, 2));
+  } else {
+    console.log(report(summary));
+  }
+  if (summary.results.some((result) => result.status === "failed")) process.exitCode = 1;
+}
+
+export function report(summary) {
   const lines = [];
   for (const result of summary.results) {
     const mark = { passed: "PASS", failed: "FAIL", skipped: "SKIP" }[result.status];
@@ -125,13 +146,5 @@ function report(summary) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const summary = await runFixtures(await loadFixtures());
-  if (process.argv.includes("--json")) {
-    const { results, ...rest } = summary;
-    const compact = results.map(({ html, ...result }) => result);
-    console.log(JSON.stringify({ ...rest, results: compact }, null, 2));
-  } else {
-    console.log(report(summary));
-  }
-  if (summary.results.some((result) => result.status === "failed")) process.exitCode = 1;
+  printSummary(await runFixtures(await loadFixtures()));
 }

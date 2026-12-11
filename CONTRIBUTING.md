@@ -25,6 +25,8 @@ Other commands:
 | `npm run typecheck` | Type-check without writing files |
 | `npm test` | Build, then run all tests |
 | `npm run fixtures` | Run the broken-UI fixture corpus and print rule coverage |
+| `npm run fixtures:browser` | Run the corpus in Chrome, including the layout rules |
+| `npm run test:browser` | Run the browser tests (needs Chrome, or set `MUDARA_CHROME`) |
 | `npm run dev` | Serve the playground at http://localhost:5173/playground/ |
 
 If port 5173 is taken, run `PORT=5199 npm run dev`.
@@ -54,7 +56,7 @@ If port 5173 is taken, run `PORT=5199 npm run dev`.
 1. Fork the repository and create a branch from `main`, for example `fix/select-padding` or `feat/overflow-rule`.
 2. Make the change. Keep it focused on one issue.
 3. Add or update tests. A new audit rule also needs a fixture in `fixtures/` and an entry in `AUDIT_RULES`.
-4. Run `npm test` and `npm run typecheck`. Both must pass.
+4. Run `npm test` and `npm run typecheck`. Both must pass. For layout rules, also run `npm run test:browser`.
 5. Update the README when you change public behavior or the API.
 
 ### Commit messages

@@ -118,3 +118,12 @@ test("box is omitted without layout and present when the element has one", () =>
   assert.equal(issue.observed, "height: 24px");
   assert.equal(issue.expected, "height >= 40px");
 });
+
+test("layout rules stay silent without layout", async () => {
+  const fixtures = await loadFixtures();
+  const layoutCodes = ["layout-overflow", "text-clipped", "layout-overlap", "select-text-collision"];
+  for (const fixture of fixtures.filter((candidate) => candidate.requiresLayout)) {
+    const codes = audit(fixture.html).map((issue) => issue.code);
+    assert.deepEqual(codes.filter((code) => layoutCodes.includes(code)), [], fixture.name);
+  }
+});

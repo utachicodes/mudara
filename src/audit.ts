@@ -49,6 +49,10 @@ export const AUDIT_RULES = [
   "touch-target-size",
   "control-name",
   "text-contrast",
+  "layout-overflow",
+  "text-clipped",
+  "layout-overlap",
+  "select-text-collision",
 ] as const;
 
 export type AuditRule = (typeof AUDIT_RULES)[number];
@@ -65,6 +69,14 @@ const FONT_SIZE_TOKENS: Record<number, string> = {
 };
 const MIN_TARGET_PX = 40;
 const MIN_SELECT_RIGHT_PADDING_PX = 36;
+/** Overflow smaller than this is subpixel rounding, not a bug. */
+const OVERFLOW_TOLERANCE_PX = 1;
+/** Boxes must overlap by at least this much on both axes to count. */
+const OVERLAP_MIN_PX = 4;
+/** Selected text must run this far under an overlay to count. */
+const COLLISION_MIN_PX = 2;
+/** Siblings compared per parent for overlap, to keep the audit fast on long lists. */
+const MAX_OVERLAP_SIBLINGS = 200;
 
 function describe(element: Element): string {
   const id = element.id ? `#${element.id}` : "";
@@ -468,5 +480,410 @@ export function auditUI(root: Element): AuditIssue[] {
     }
   }
 
+  auditLayout(root, elements, add);
+
   return issues;
+}
+
+type AddIssue = (
+  code: string,
+  severity: AuditSeverity,
+  message: string,
+  element?: Element,
+  details?: IssueDetails,
+) => void;
+
+interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+function rectOf(element: Element): Rect | undefined {
+  const rect = element.getBoundingClientRect();
+  if (!(rect.width > 0 && rect.height > 0)) return undefined;
+  return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+}
+
+function intersection(a: Rect, b: Rect): { width: number; height: number } {
+  return {
+    width: Math.min(a.right, b.right) - Math.max(a.left, b.left),
+    height: Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+  };
+}
+
+function hasDirectText(element: Element): boolean {
+  return Array.from(element.childNodes).some(
+    (child) => child.nodeType === 3 && Boolean(child.textContent?.trim()),
+  );
+}
+
+function isInteractive(element: Element): boolean {
+  return (
+    element.tagName === "BUTTON" ||
+    element.tagName === "SELECT" ||
+    element.tagName === "TEXTAREA" ||
+    (element.tagName === "INPUT" && (element as HTMLInputElement).type !== "hidden") ||
+    (element.tagName === "A" && element.hasAttribute("href"))
+  );
+}
+
+/** Hidden, transparent, or explicitly decorative: never a collision victim or culprit. */
+function isDecorative(element: Element, style: CSSStyleDeclaration | undefined): boolean {
+  if (element.closest('[aria-hidden="true"]')) return true;
+  if (!style) return false;
+  return (
+    style.pointerEvents === "none" ||
+    style.visibility === "hidden" ||
+    style.visibility === "collapse" ||
+    style.opacity === "0"
+  );
+}
+
+/** Carries text or something to interact with, so covering it hides information. */
+function bearsContent(element: Element): boolean {
+  if (isInteractive(element)) return true;
+  if (element.textContent?.trim()) return true;
+  return element.querySelector("button, select, textarea, input, a[href]") !== null;
+}
+
+function px(value: string | undefined): number {
+  const parsed = Number.parseFloat(value ?? "");
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+const NO_OWN_OVERFLOW = new Set(["SELECT", "INPUT", "TEXTAREA", "IMG", "SVG", "VIDEO", "CANVAS", "IFRAME", "HTML", "BODY"]);
+
+/**
+ * Geometry rules. They read rendered boxes, so they only run where layout
+ * exists. In happy-dom or jsdom every box is empty and these rules stay silent.
+ */
+function auditLayout(root: Element, elements: Element[], add: AddIssue): void {
+  const view = root.ownerDocument?.defaultView;
+  const styles = new Map<Element, CSSStyleDeclaration | undefined>();
+  const styleOf = (element: Element): CSSStyleDeclaration | undefined => {
+    if (!styles.has(element)) styles.set(element, computedStyle(element));
+    return styles.get(element);
+  };
+  const laidOut = elements.filter((element) => rectOf(element) !== undefined);
+  if (laidOut.length === 0) return;
+
+  // Overflow and clipping. Measured from the boxes of text runs and in-flow
+  // children, not scrollWidth, which also counts absolutely positioned
+  // decoration and glyph overhang.
+  const doc = root.ownerDocument;
+  const isInlineLevel = (element: Element): boolean => {
+    const display = styleOf(element)?.display ?? "";
+    return display === "inline" || display === "contents";
+  };
+  /** Text nodes whose nearest block-level ancestor is `block`. */
+  const ownText = (block: Element): Text[] => {
+    const found: Text[] = [];
+    const visit = (node: Node): void => {
+      for (const child of Array.from(node.childNodes)) {
+        if (child.nodeType === 3) {
+          if (child.textContent?.trim()) found.push(child as Text);
+        } else if (child.nodeType === 1 && isInlineLevel(child as Element)) {
+          visit(child);
+        }
+      }
+    };
+    visit(block);
+    return found;
+  };
+  const textRects = (text: Text): Rect[] => {
+    if (!doc) return [];
+    const range = doc.createRange();
+    range.selectNodeContents(text);
+    return Array.from(range.getClientRects()).filter((rect) => rect.width > 0 && rect.height > 0);
+  };
+  const lineHeight = (element: Element): number => {
+    const style = styleOf(element);
+    const value = px(style?.lineHeight);
+    return value > 0 ? value : px(style?.fontSize) * 1.2;
+  };
+  const truncatesOnPurpose = (element: Element, axis: "x" | "y"): boolean => {
+    const style = styleOf(element);
+    if (!style) return false;
+    if (axis === "x") return style.textOverflow === "ellipsis";
+    const clamp = style.getPropertyValue("-webkit-line-clamp");
+    return Boolean(clamp) && clamp !== "none";
+  };
+  /** Padding box: content may sit in padding, but not past the border. */
+  const innerBox = (element: Element): Rect => {
+    const rect = rectOf(element) as Rect;
+    const style = styleOf(element);
+    return {
+      left: rect.left + px(style?.borderLeftWidth),
+      top: rect.top + px(style?.borderTopWidth),
+      right: rect.right - px(style?.borderRightWidth),
+      bottom: rect.bottom - px(style?.borderBottomWidth),
+    };
+  };
+  /** How far `rect` reaches past `box` on each axis, in px. */
+  const beyond = (rect: Rect, box: Rect): { x: number; y: number } => ({
+    x: Math.max(rect.right - box.right, box.left - rect.left, 0),
+    y: Math.max(rect.bottom - box.bottom, box.top - rect.top, 0),
+  });
+
+  const blocks = laidOut.filter((element) => {
+    if (NO_OWN_OVERFLOW.has(element.tagName.toUpperCase()) || element.closest("svg")) return false;
+    return !isInlineLevel(element) && !isDecorative(element, styleOf(element));
+  });
+
+  // Text cut off by an overflow: hidden or clip container.
+  const clippers = new Map<Element, { axis: "x" | "y"; amount: number }>();
+  for (const container of blocks) {
+    const style = styleOf(container);
+    if (!style) continue;
+    const clipsX = style.overflowX === "hidden" || style.overflowX === "clip";
+    const clipsY = style.overflowY === "hidden" || style.overflowY === "clip";
+    if (!clipsX && !clipsY) continue;
+    const box = innerBox(container);
+    let worst: { axis: "x" | "y"; amount: number } | undefined;
+    for (const block of blocks.filter((candidate) => container.contains(candidate))) {
+      if (isDecorative(block, styleOf(block))) continue;
+      // Text inside a nested scroll container is reachable by scrolling.
+      let scroller = block === container ? null : block;
+      let scrolls = false;
+      while (scroller && scroller !== container) {
+        const overflow = styleOf(scroller);
+        if (overflow && /auto|scroll/.test(`${overflow.overflowX} ${overflow.overflowY}`)) scrolls = true;
+        scroller = scroller.parentElement;
+      }
+      if (scrolls) continue;
+      for (const text of ownText(block)) {
+        for (const rect of textRects(text)) {
+          const reach = beyond(rect, box);
+          if (clipsX && reach.x > OVERFLOW_TOLERANCE_PX && !truncatesOnPurpose(block, "x") && !truncatesOnPurpose(container, "x")) {
+            if (!worst || reach.x > worst.amount) worst = { axis: "x", amount: reach.x };
+          }
+          if (clipsY && reach.y > lineHeight(block) / 2 && !truncatesOnPurpose(block, "y") && !truncatesOnPurpose(container, "y")) {
+            if (!worst || reach.y > worst.amount) worst = { axis: "y", amount: reach.y };
+          }
+        }
+      }
+    }
+    if (worst) clippers.set(container, worst);
+  }
+  for (const [container, { axis, amount }] of clippers) {
+    // Report the innermost clipping container only.
+    if ([...clippers.keys()].some((other) => other !== container && container.contains(other))) continue;
+    const style = styleOf(container) as CSSStyleDeclaration;
+    const direction = axis === "x" ? "horizontally" : "vertically";
+    add(
+      "text-clipped",
+      "warning",
+      `${describe(container)} cuts off ${Math.round(amount)}px of text ${direction}.`,
+      container,
+      {
+        expected: "all text visible, or deliberate truncation",
+        observed: `${Math.round(amount)}px of text clipped ${direction} (overflow: ${axis === "x" ? style.overflowX : style.overflowY})`,
+        fix: "Let the text wrap or give the container room. To truncate on purpose, use text-overflow: ellipsis or line-clamp and expose the full text, for example in a title.",
+      },
+    );
+  }
+
+  // Content that spills visibly outside its box.
+  const insideClipper = (element: Element): boolean => {
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      if (clippers.has(node)) return true;
+    }
+    return clippers.has(element);
+  };
+  /** An ancestor scrolls on this axis, so content past the edge is reachable. */
+  const insideScroller = (element: Element, axis: "x" | "y"): boolean => {
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      if (node.tagName === "HTML" || node.tagName === "BODY") break;
+      const overflow = axis === "x" ? styleOf(node)?.overflowX : styleOf(node)?.overflowY;
+      if (overflow === "auto" || overflow === "scroll") return true;
+    }
+    return false;
+  };
+  for (const container of blocks) {
+    const style = styleOf(container);
+    if (!style || insideClipper(container)) continue;
+    const box = innerBox(container);
+    const spillX = style.overflowX === "visible" && !insideScroller(container, "x");
+    const spillY = style.overflowY === "visible" && !insideScroller(container, "y");
+    if (!spillX && !spillY) continue;
+
+    // An in-flow child that is wider or taller than its container.
+    let culprit: { element: Element; axis: "x" | "y"; amount: number } | undefined;
+    for (const child of Array.from(container.children)) {
+      if (!rectOf(child) || isInlineLevel(child)) continue;
+      const childStyle = styleOf(child);
+      if (isDecorative(child, childStyle)) continue;
+      if (childStyle?.position === "absolute" || childStyle?.position === "fixed") continue;
+      // Transforms are visual effects, such as entrance animations, not layout.
+      if (childStyle?.transform && childStyle.transform !== "none") continue;
+      const reach = beyond(rectOf(child) as Rect, box);
+      if (spillX && reach.x > OVERFLOW_TOLERANCE_PX && (!culprit || reach.x > culprit.amount)) {
+        culprit = { element: child, axis: "x", amount: reach.x };
+      }
+      if (spillY && reach.y > OVERFLOW_TOLERANCE_PX && (!culprit || reach.y > culprit.amount)) {
+        culprit = { element: child, axis: "y", amount: reach.y };
+      }
+    }
+    // Or the container's own text running out of it.
+    let textSpill: { axis: "x" | "y"; amount: number } | undefined;
+    for (const text of ownText(container)) {
+      for (const rect of textRects(text)) {
+        const reach = beyond(rect, box);
+        if (spillX && reach.x > OVERFLOW_TOLERANCE_PX && (!textSpill || reach.x > textSpill.amount)) {
+          textSpill = { axis: "x", amount: reach.x };
+        }
+        if (spillY && reach.y > lineHeight(container) / 2 && (!textSpill || reach.y > textSpill.amount)) {
+          textSpill = { axis: "y", amount: reach.y };
+        }
+      }
+    }
+
+    if (culprit) {
+      const edge = culprit.axis === "x" ? "right" : "bottom";
+      const amount = Math.round(culprit.amount);
+      add(
+        "layout-overflow",
+        "error",
+        `${describe(culprit.element)} extends ${amount}px past the ${edge} edge of ${describe(container)}.`,
+        culprit.element,
+        {
+          expected: "content inside its container",
+          observed: `extends ${amount}px past the ${edge} edge of ${describe(container)}`,
+          fix:
+            culprit.axis === "x"
+              ? "Cap the child with max-width: 100% (and box-sizing: border-box), let it shrink, or make the container scroll with overflow-x: auto."
+              : "Remove the container's fixed height so it grows with its content, or make it scroll with overflow-y: auto.",
+        },
+      );
+    } else if (textSpill) {
+      const edge = textSpill.axis === "x" ? "right" : "bottom";
+      const amount = Math.round(textSpill.amount);
+      add(
+        "layout-overflow",
+        "error",
+        `${describe(container)} has text that extends ${amount}px past its ${edge} edge.`,
+        container,
+        {
+          expected: "text inside its container",
+          observed: `text extends ${amount}px past its ${edge} edge`,
+          fix:
+            textSpill.axis === "x"
+              ? "Let long strings wrap with overflow-wrap: anywhere, or make the container scroll with overflow-x: auto."
+              : "Remove the fixed height so the container grows with its text, or make it scroll with overflow-y: auto.",
+        },
+      );
+    }
+  }
+
+  // Sibling overlap.
+  const parents = new Set<Element>();
+  for (const element of laidOut) if (element.parentElement) parents.add(element.parentElement);
+  for (const parent of parents) {
+    const siblings = Array.from(parent.children)
+      .slice(0, MAX_OVERLAP_SIBLINGS)
+      .filter((child) => {
+        if (!rectOf(child) || !bearsContent(child)) return false;
+        const style = styleOf(child);
+        // Fixed and sticky elements are checked against all content below.
+        if (style?.position === "fixed" || style?.position === "sticky") return false;
+        return !isDecorative(child, style);
+      });
+    for (let later = 1; later < siblings.length; later++) {
+      for (let earlier = 0; earlier < later; earlier++) {
+        const a = rectOf(siblings[earlier]) as Rect;
+        const b = rectOf(siblings[later]) as Rect;
+        const overlap = intersection(a, b);
+        if (overlap.width < OVERLAP_MIN_PX || overlap.height < OVERLAP_MIN_PX) continue;
+        const size = `${Math.round(overlap.width)} x ${Math.round(overlap.height)}px`;
+        add(
+          "layout-overlap",
+          "error",
+          `${describe(siblings[later])} overlaps ${describe(siblings[earlier])} by ${size}, so one hides part of the other.`,
+          siblings[later],
+          {
+            expected: "no overlap between content",
+            observed: `overlaps ${describe(siblings[earlier])} by ${size}`,
+            fix: "Remove the negative margin, offset, or transform that pulls them together, and space them with gap or margin.",
+          },
+        );
+        break;
+      }
+    }
+  }
+
+  // Fixed and sticky elements covering content. Only meaningful before scrolling.
+  const scrolled = (view?.scrollX ?? 0) !== 0 || (view?.scrollY ?? 0) !== 0;
+  if (!scrolled) {
+    for (const overlay of laidOut) {
+      const position = styleOf(overlay)?.position;
+      if (position !== "fixed" && position !== "sticky") continue;
+      if (isDecorative(overlay, styleOf(overlay)) || !bearsContent(overlay)) continue;
+      const area = rectOf(overlay) as Rect;
+      for (const victim of laidOut) {
+        if (victim === overlay || overlay.contains(victim) || victim.contains(overlay)) continue;
+        if (!(hasDirectText(victim) || isInteractive(victim))) continue;
+        if (isDecorative(victim, styleOf(victim))) continue;
+        const overlap = intersection(area, rectOf(victim) as Rect);
+        if (overlap.width < OVERLAP_MIN_PX || overlap.height < OVERLAP_MIN_PX) continue;
+        const size = `${Math.round(overlap.width)} x ${Math.round(overlap.height)}px`;
+        add(
+          "layout-overlap",
+          "error",
+          `${describe(overlay)} is ${position} and covers ${describe(victim)} by ${size} before the page is scrolled.`,
+          overlay,
+          {
+            expected: `content clear of the ${position} element`,
+            observed: `covers ${describe(victim)} by ${size}`,
+            fix: `Offset the content by the ${position} element's size, for example with padding-top on the page and scroll-padding-top, or let it scroll with the page.`,
+          },
+        );
+        break;
+      }
+    }
+  }
+
+  // Selected text running under an overlay chevron.
+  const canvas = root.ownerDocument?.createElement("canvas");
+  let context: CanvasRenderingContext2D | null = null;
+  try {
+    context = canvas?.getContext("2d") ?? null;
+  } catch {
+    context = null;
+  }
+  if (!context) return;
+  for (const element of laidOut) {
+    if (element.tagName !== "SELECT") continue;
+    const select = element as HTMLSelectElement;
+    const style = styleOf(select);
+    const rect = rectOf(select);
+    if (!style || !rect) continue;
+    const text = select.options[select.selectedIndex]?.text?.trim() ?? "";
+    if (!text) continue;
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const textLeft = rect.left + px(style.borderLeftWidth) + px(style.paddingLeft);
+    const contentRight = rect.right - px(style.borderRightWidth) - px(style.paddingRight);
+    const textRight = Math.min(textLeft + context.measureText(text).width, contentRight);
+    const run: Rect = { left: textLeft, top: rect.top, right: textRight, bottom: rect.bottom };
+    for (const overlay of Array.from(select.parentElement?.children ?? [])) {
+      if (overlay === select) continue;
+      const overlayRect = rectOf(overlay);
+      if (!overlayRect) continue;
+      const overlap = intersection(run, overlayRect);
+      if (overlap.width < COLLISION_MIN_PX || overlap.height < COLLISION_MIN_PX) continue;
+      add(
+        "select-text-collision",
+        "error",
+        `${describe(select)} shows "${text}", which runs ${Math.round(overlap.width)}px under ${describe(overlay)}.`,
+        select,
+        {
+          expected: "selected text ends before the chevron",
+          observed: `text runs ${Math.round(overlap.width)}px under ${describe(overlay)}`,
+          fix: "Reserve the chevron's width in padding-right (Mudara's Select reserves 44px), or position the chevron inside that padding.",
+        },
+      );
+      break;
+    }
+  }
 }

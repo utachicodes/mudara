@@ -22,4 +22,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      # Layout rules need a real browser. GitHub's Ubuntu runners ship Chrome.
+      - run: npm run test:browser
       - run: node --check playground/main.js
