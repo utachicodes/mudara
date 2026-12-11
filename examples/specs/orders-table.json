@@ -1,0 +1,20 @@
+{
+  "specVersion": 1,
+  "screen": "table",
+  "title": "Recent orders",
+  "description": "The last five orders, newest first.",
+  "columns": [
+    { "key": "order", "label": "Order" },
+    { "key": "customer", "label": "Customer" },
+    { "key": "status", "label": "Status" },
+    { "key": "total", "label": "Total", "align": "end" }
+  ],
+  "rows": [
+    { "order": "#1042", "customer": "Amina Diallo", "status": "Shipped", "total": "$120.00" },
+    { "order": "#1041", "customer": "Jonas Weber", "status": "Processing", "total": "$48.50" },
+    { "order": "#1040", "customer": "Priya Nair", "status": "Delivered", "total": "$310.00" },
+    { "order": "#1039", "customer": "Luis Ortega", "status": "Refunded", "total": "$22.00" }
+  ],
+  "empty": { "title": "No orders yet", "description": "New orders show up here." },
+  "actions": [{ "label": "View", "variant": "secondary" }]
+}

@@ -1,0 +1,24 @@
+{
+  "specVersion": 1,
+  "screen": "dashboard",
+  "title": "Operations",
+  "description": "Live numbers for the last 24 hours.",
+  "stats": [
+    { "label": "Requests", "value": "1.2M", "hint": "+4% vs yesterday", "tone": "success" },
+    { "label": "Error rate", "value": "0.31%", "hint": "Above target", "tone": "warning" },
+    { "label": "p95 latency", "value": "184 ms", "hint": "Steady" },
+    { "label": "Open incidents", "value": "1", "hint": "Needs attention", "tone": "danger" }
+  ],
+  "panels": [
+    {
+      "title": "Slowest routes",
+      "text": "Measured at the edge.",
+      "items": [
+        { "label": "/api/search", "value": "412 ms" },
+        { "label": "/api/export", "value": "380 ms" },
+        { "label": "/api/orders", "value": "190 ms" }
+      ]
+    },
+    { "title": "On call", "text": "Amina Diallo until Friday 09:00." }
+  ]
+}

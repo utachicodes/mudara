@@ -81,6 +81,8 @@ export interface ButtonProps extends Props {
   type?: string;
   disabled?: Maybe<boolean>;
   onClick?: (event: Event) => void;
+  /** Use when the visible text is not enough, such as "View" repeated in every table row. */
+  "aria-label"?: string;
   class?: string;
 }
 
@@ -96,6 +98,7 @@ export function Button(props: ButtonProps, children: Child | Child[] = []): Node
         props.class,
       ),
       disabled: props.disabled,
+      "aria-label": props["aria-label"],
       onClick: props.onClick,
     },
     ...toList(children),

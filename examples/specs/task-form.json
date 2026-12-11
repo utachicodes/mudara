@@ -1,0 +1,14 @@
+{
+  "specVersion": 1,
+  "screen": "form",
+  "title": "New task",
+  "description": "Give the task a name and an owner. You can change both later.",
+  "fields": [
+    { "type": "text", "id": "name", "label": "Task name", "required": true, "placeholder": "Write the release notes" },
+    { "type": "select", "id": "owner", "label": "Owner", "required": true, "options": ["Amina", "Jonas", "Priya"] },
+    { "type": "textarea", "id": "notes", "label": "Notes", "hint": "Anything the owner should know before starting." },
+    { "type": "checkbox", "id": "urgent", "label": "Mark as urgent" }
+  ],
+  "submit": { "label": "Create task" },
+  "cancel": { "label": "Cancel" }
+}
