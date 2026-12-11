@@ -211,22 +211,29 @@ test("selecting an issue highlights its element, and the highlight follows scrol
 test("the highlight follows a layout shift that is not a scroll or a resize, and stops working when deselected", async () => {
   const { page } = await withPanel();
   await openAudit(page);
-  const button = rows(page).nth(0).locator("button.issue");
-  const key = await button.getAttribute("data-key");
+  // An element of our own in normal flow, so the shift is deterministic. The first issue on
+  // the page can be a fixed or sticky element, which relative positioning does not move.
+  await page.evaluate(() => {
+    const p = document.createElement("p");
+    p.className = "shifty";
+    p.style.fontSize = "15px";
+    p.textContent = "Shift me";
+    document.body.append(p);
+  });
+  const button = page.locator('[data-mudara-devtools] button.issue[data-key*="|p.shifty|"]');
+  await button.waitFor();
   await button.click();
+  const key = await button.getAttribute("data-key");
   await expectHighlightOn(page, key, "before the shift");
 
   // Move the element without scrolling or resizing, the way a late font, an image or an
-  // animation does. Relative positioning is deterministic and, unlike a transform, also
-  // moves inline elements, which can be the first issue on a slower machine.
+  // animation does.
   const before = await highlightBox(page);
-  await page.evaluate(async (wanted) => {
-    const { auditWithElements } = await import("/dist/index.js");
-    const [, base, nth] = /^(.*?)(?:#(\d+))?$/s.exec(wanted);
-    const found = auditWithElements(document.body).filter(({ issue }) => `${issue.code}|${issue.selector ?? ""}|${issue.message}` === base)[Number(nth ?? 1) - 1];
-    found.element.style.position = "relative";
-    found.element.style.top = "37px";
-  }, key);
+  await page.evaluate(() => {
+    const target = document.querySelector(".shifty");
+    target.style.position = "relative";
+    target.style.top = "37px";
+  });
   await page.waitForFunction((top) => {
     const node = document.querySelector("[data-mudara-devtools]").shadowRoot.querySelector(".highlight");
     return !node.hidden && Math.abs(node.getBoundingClientRect().top - top - 37) <= 2;
