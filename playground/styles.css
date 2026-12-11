@@ -1574,3 +1574,132 @@ code {
     transition: none;
   }
 }
+
+/* ---- Tooling and accuracy sections ------------------------------------- */
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 40px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  list-style: none;
+}
+.tool-grid li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 24px 22px 12px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.tool-grid h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--md-text-xl);
+  font-weight: 500;
+  line-height: 1.2;
+  text-transform: none;
+}
+.tool-grid p {
+  margin: 0;
+  color: var(--site-muted);
+  font-size: var(--md-text-sm);
+  line-height: 1.55;
+}
+.tool-grid li > code {
+  display: block;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--blue-soft);
+  font-size: var(--md-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.tool-grid a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
+  color: var(--site-text);
+  font-size: var(--md-text-sm);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tool-grid a:hover { color: var(--blue-soft); }
+
+.section__note {
+  max-width: 72ch;
+  margin: 24px 0 0;
+  color: var(--site-muted);
+  font-size: var(--md-text-sm);
+  line-height: 1.6;
+}
+.section__note a {
+  color: var(--site-text);
+  text-underline-offset: 4px;
+}
+.section__note a:hover { color: var(--blue-soft); }
+.section__note code {
+  color: var(--blue-soft);
+  font-size: var(--md-text-xs);
+  white-space: nowrap;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  margin: 40px 0 0;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.stat-row div {
+  min-width: 0;
+  padding: 24px 22px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.stat-row dt {
+  margin: 0;
+  color: var(--site-muted);
+  font-size: var(--md-text-sm);
+}
+.stat-row dd {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-size: var(--md-text-3xl);
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* Seven cards: let the last one fill the row so no cell is left empty. */
+.tool-grid li:last-child { grid-column: span 2; }
+@media (max-width: 1100px) {
+  .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tool-grid li:last-child { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .tool-grid { grid-template-columns: minmax(0, 1fr); }
+  .tool-grid li:last-child { grid-column: auto; }
+}
+
+.section__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--site-text);
+  font-size: var(--md-text-sm);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.section__link:hover { color: var(--blue-soft); }
+
+/* Six footer links no longer fit one row on a 320px screen. */
+.site-footer__nav { flex-wrap: wrap; }
