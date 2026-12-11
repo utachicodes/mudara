@@ -41,6 +41,8 @@ Several targets run in one browser and produce one report.
 | `--config <file>` | | Team config. Without it, `mudara.config.mjs`, `.js`, or `.json` in the current directory is used if present. See [config.md](config.md). |
 | `--no-config` | | Ignore any config file and run the default audit. |
 
+`mudara init` sets a project up. Its own options are in [init.md](init.md).
+
 ## Exit codes
 
 | Code | Meaning |
