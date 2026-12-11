@@ -100,3 +100,31 @@ test("guarded primitives report no issues at narrow and wide widths", async () =
   );
   assert.deepEqual(issues, { 320: [], 960: [] });
 });
+
+test("invalid inputs and selects get the danger border", async () => {
+  const colors = await withHarness((page) =>
+    page.evaluate(() => {
+      const { Select, TextInput } = window.mudara;
+      const host = document.getElementById("host");
+      const input = TextInput({ id: "email", invalid: true });
+      const select = Select({ id: "plan", invalid: true, options: ["Free", "Pro"] });
+      const valid = TextInput({ id: "name" });
+      host.replaceChildren(input, select, valid);
+      const danger = getComputedStyle(document.documentElement).getPropertyValue("--md-danger").trim();
+      const probe = document.createElement("span");
+      probe.style.color = danger;
+      host.append(probe);
+      const result = {
+        danger: getComputedStyle(probe).color,
+        input: getComputedStyle(input).borderTopColor,
+        select: getComputedStyle(host.querySelector("select")).borderTopColor,
+        valid: getComputedStyle(valid).borderTopColor,
+      };
+      host.replaceChildren();
+      return result;
+    }),
+  );
+  assert.equal(colors.input, colors.danger);
+  assert.equal(colors.select, colors.danger);
+  assert.notEqual(colors.valid, colors.danger);
+});
