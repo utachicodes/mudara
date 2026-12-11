@@ -12,7 +12,16 @@ npm run fixtures            # report per fixture and rule coverage
 npm run fixtures -- --json  # the same report as JSON
 ```
 
-`npm test` runs the corpus too.
+Fixtures marked `requires: layout` need a real browser. Run the whole
+corpus, layout rules included, in Chrome:
+
+```sh
+npm run fixtures:browser            # uses the installed Chrome
+MUDARA_CHROME=/path/to/chromium npm run fixtures:browser
+```
+
+`npm test` runs the corpus in happy-dom, and `npm run test:browser` runs it
+in Chrome. CI runs both.
 
 ## Format
 
@@ -33,7 +42,7 @@ expect: select-chevron-space
 | --- | --- | --- |
 | `description` | yes | One sentence on what is broken. |
 | `expect` | yes, unless `pending` | Comma-separated audit codes. The audit must report exactly these, no more and no fewer. Use `none` for a clean screen. |
-| `requires` | no | `layout` when a rule measures rendered geometry. The Node runner uses happy-dom, which has no layout engine, so it lists these fixtures as skipped. |
+| `requires` | no | `layout` when a rule measures rendered geometry. The happy-dom runner has no layout engine, so it lists these fixtures as skipped; the browser runner runs them at 1280x800 with `mudara/styles.css` loaded. |
 | `pending` | no | Codes for rules that do not exist yet, such as `layout-overflow` (#3). Reported, never run. |
 
 Matching is exact on the set of codes, so a fixture fails on a missing code and
@@ -48,7 +57,9 @@ it.
 
 1. Add `fixtures/<failure-name>.html` with the header above.
 2. Run `npm run fixtures` and confirm it passes.
-3. If the audit misses the failure, the fixture is still worth adding: open an
+3. For a layout rule, also run `npm run fixtures:browser`, and add a passing
+   look-alike fixture with `expect: none` that shows the correct pattern.
+4. If the audit misses the failure, the fixture is still worth adding: open an
    issue for the rule, or mark the code as `pending` until the rule ships.
 
 The runner reports three lists:

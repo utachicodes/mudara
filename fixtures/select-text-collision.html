@@ -1,0 +1,12 @@
+<!--
+description: A custom chevron placed inside the text area, so the selected option runs under it even though padding-right looks large enough.
+expect: select-text-collision
+requires: layout
+-->
+<label for="plan">Plan</label>
+<span style="position: relative; display: inline-block">
+  <select id="plan" style="appearance: none; width: 240px; min-height: 44px; padding-left: 8px; padding-right: 40px">
+    <option>Business annual plan with priority support</option>
+  </select>
+  <span style="position: absolute; top: 14px; right: 56px; width: 16px; height: 16px; background-color: #444444"></span>
+</span>

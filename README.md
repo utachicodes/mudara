@@ -198,8 +198,33 @@ Current checks:
 - `img-alt`
 - `duplicate-id`
 - `text-contrast`
+- `layout-overflow`
+- `text-clipped`
+- `layout-overlap`
+- `select-text-collision`
 
-The codes are exported as `AUDIT_RULES`. Every rule is exercised by the broken-UI corpus in [`fixtures/`](fixtures/README.md); run it with `npm run fixtures`.
+The codes are exported as `AUDIT_RULES`. Every rule is exercised by the broken-UI corpus in [`fixtures/`](fixtures/README.md); run it with `npm run fixtures`, or `npm run fixtures:browser` to include the layout rules.
+
+### Layout rules
+
+The last four rules read rendered geometry, so they need a real browser. Under happy-dom or jsdom every box is empty and they stay silent.
+
+| Rule | Flags | Threshold |
+| --- | --- | --- |
+| `layout-overflow` | An in-flow child wider or taller than its container, or text running past its block's edge, where the overflow is visible | More than 1px. Vertical text needs more than half a line, so glyph overhang from a tight `line-height` does not count. |
+| `text-clipped` | Text cut off by an `overflow: hidden` or `clip` container | More than 1px horizontally, more than half a line vertically. `text-overflow: ellipsis` and `line-clamp` count as deliberate. |
+| `layout-overlap` | Sibling elements with text or controls overlapping each other, and fixed or sticky elements covering content | At least 4px on both axes |
+| `select-text-collision` | A select's selected text running under an element layered over it, such as a custom chevron | At least 2px, measured with canvas text metrics |
+
+Limitations:
+
+- The rules check the page as it is when `auditUI` runs: the current viewport size, scroll position, and open or closed states. Audit at the widths you support.
+- Fixed and sticky overlap is only checked before the page is scrolled, because a sticky header is meant to cover content once you scroll.
+- Overlap is compared between siblings and between fixed or sticky elements and other content. Overlap between distant cousins is not reported.
+- Decorative elements (`aria-hidden="true"`, `pointer-events: none`, `opacity: 0`, or hidden) are ignored, and so are overlaps involving only images or media, which are usually intentional.
+- Transforms are treated as visual effects: a child moved out of its container by `transform` is not reported, so entrance animations do not trigger false alarms.
+- Overflow inside a scroll container (`overflow: auto` or `scroll`) is reachable and not reported.
+- `select-text-collision` finds chevrons that are separate elements. A chevron drawn as a `background-image` is not measured; `select-chevron-space` still checks its padding.
 
 ## API
 
@@ -273,7 +298,8 @@ Current limitations:
 - Primitive values live in a reactive object, such as `ui.count`.
 - The compiler transform for bare local variables is planned.
 - Contrast checks run when computed colors are available in the browser.
-- Cross-framework source adapters, CLI, autofixes, layout geometry checks, agent skill, MCP server, and `mudara init` are on the roadmap, not shipped yet.
+- Layout rules need a real browser; see [Layout rules](#layout-rules).
+- Cross-framework source adapters, CLI, autofixes, agent skill, MCP server, and `mudara init` are on the roadmap, not shipped yet.
 
 ## Development
 
@@ -281,6 +307,7 @@ Current limitations:
 npm run build
 npm test
 npm run fixtures
+npm run test:browser
 npm run dev
 ```
 
