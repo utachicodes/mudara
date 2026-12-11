@@ -186,22 +186,43 @@ export function installDevtools(options: DevtoolsOptions = {}): Devtools {
   shadow.append(el("style", { textContent: STYLE }), panel, highlight, status);
 
   // ---- Highlight, which follows the element until it is deselected.
+  // Scroll and resize are not the only things that move an element: a late font or image
+  // can shift the layout, and an animation can move it. While something is selected the
+  // box therefore re-reads the element on every frame. It writes styles only when the box
+  // changed, and the loop stops the moment nothing is selected.
+  let followFrame = 0;
+  let lastBox = "";
   function placeHighlight(): void {
     const target = selectedElement;
     if (!target || !target.isConnected) {
       highlight.hidden = true;
+      lastBox = "";
       return;
     }
     const box = target.getBoundingClientRect();
     if (box.width === 0 && box.height === 0) {
       highlight.hidden = true;
+      lastBox = "";
       return;
     }
+    const next = `${box.left}|${box.top}|${box.width}|${box.height}`;
+    if (next === lastBox && !highlight.hidden) return;
+    lastBox = next;
     highlight.hidden = false;
     highlight.style.left = `${box.left}px`;
     highlight.style.top = `${box.top}px`;
     highlight.style.width = `${box.width}px`;
     highlight.style.height = `${box.height}px`;
+  }
+  function follow(): void {
+    followFrame = 0;
+    if (!selectedElement || destroyed || !isOpen) return;
+    placeHighlight();
+    followFrame = requestAnimationFrame(follow);
+  }
+  function stopFollowing(): void {
+    if (followFrame) cancelAnimationFrame(followFrame);
+    followFrame = 0;
   }
 
   function select(key: string | undefined): void {
@@ -217,6 +238,8 @@ export function installDevtools(options: DevtoolsOptions = {}): Devtools {
       say("Highlight cleared");
     }
     placeHighlight();
+    stopFollowing();
+    if (selectedElement) followFrame = requestAnimationFrame(follow);
     drawAudit();
   }
 
@@ -472,6 +495,7 @@ export function installDevtools(options: DevtoolsOptions = {}): Devtools {
       highlight.hidden = true;
       selected = undefined;
       selectedElement = undefined;
+      stopFollowing();
       stopWatching();
       if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
       returnFocus = null;

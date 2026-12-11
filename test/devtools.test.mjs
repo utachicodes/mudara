@@ -206,6 +206,50 @@ test("selecting an issue highlights its element, and the highlight follows scrol
   await page.close();
 });
 
+test("the highlight follows a layout shift that is not a scroll or a resize, and stops working when deselected", async () => {
+  const { page } = await withPanel();
+  await openAudit(page);
+  const button = rows(page).nth(0).locator("button.issue");
+  const key = await button.getAttribute("data-key");
+  await button.click();
+  await expectHighlightOn(page, key, "before the shift");
+
+  // Move the element without scrolling or resizing, the way a late font, an image or an
+  // animation does. A transform is deterministic, and getBoundingClientRect reflects it.
+  const before = await highlightBox(page);
+  await page.evaluate(async (wanted) => {
+    const { auditWithElements } = await import("/dist/index.js");
+    const found = auditWithElements(document.body).find(({ issue }) => `${issue.code}|${issue.selector ?? ""}|${issue.message}` === wanted);
+    found.element.style.transform = "translateY(37px)";
+  }, key);
+  await page.waitForFunction((top) => {
+    const node = document.querySelector("[data-mudara-devtools]").shadowRoot.querySelector(".highlight");
+    return !node.hidden && Math.abs(node.getBoundingClientRect().top - top - 37) <= 2;
+  }, before.y);
+  await expectHighlightOn(page, key, "after a layout shift");
+
+  // Deselect: no animation frames are requested by the panel any more.
+  await button.click();
+  assert.equal(await highlightBox(page), null);
+  const frames = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        let count = 0;
+        const original = window.requestAnimationFrame;
+        window.requestAnimationFrame = (callback) => {
+          count++;
+          return original.call(window, callback);
+        };
+        setTimeout(() => {
+          window.requestAnimationFrame = original;
+          done(count);
+        }, 300);
+      }),
+  );
+  assert.equal(frames, 0, "the panel does not poll when nothing is highlighted");
+  await page.close();
+});
+
 test("the highlight box is pointer-events none and does not block the page", async () => {
   const { page } = await withPanel();
   await openAudit(page);
