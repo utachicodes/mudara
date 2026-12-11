@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after, before } from "node:test";
@@ -42,6 +42,27 @@ test("mudara_audit returns the stable audit report, validated against its output
 
   const clean = await client.callTool({ name: "mudara_audit", arguments: { targets: [await put("clean-form")] } });
   assert.deepEqual(clean.structuredContent.summary, { targets: 1, error: 0, warning: 0 });
+});
+
+test("the project's team config applies to MCP audits, and a broken one is a tool error", async () => {
+  const file = await put("missing-alt-text");
+  const config = join(dir, "mudara.config.json");
+  try {
+    await writeFile(config, JSON.stringify({ rules: { "img-alt": "off" } }));
+    const quiet = await client.callTool({ name: "mudara_audit", arguments: { targets: [file] } });
+    assert.equal(quiet.isError, false);
+    assert.equal(quiet.structuredContent.summary.error, 0, "the config switched the rule off");
+
+    await writeFile(config, JSON.stringify({ rules: { "img-alt": "loud" } }));
+    const broken = await client.callTool({ name: "mudara_audit", arguments: { targets: [file] } });
+    assert.equal(broken.isError, true);
+    assert.match(broken.content[0].text, /invalid mudara config/);
+    assert.match(broken.content[0].text, /rules\.img-alt must be "off", "warning", or "error"/);
+  } finally {
+    await rm(config, { force: true });
+  }
+  const back = await client.callTool({ name: "mudara_audit", arguments: { targets: [file] } });
+  assert.equal(back.structuredContent.summary.error, 1, "without the config the default audit is back");
 });
 
 test("a missing file is a tool error with the reason", async () => {

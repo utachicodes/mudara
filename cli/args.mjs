@@ -29,6 +29,10 @@ Options
   --serve <dir>              Static server root for file targets (default: the
                              current directory, or the file's folder if outside it)
   --browser <path>           Chrome or Chromium binary (or set MUDARA_CHROME)
+  --config <file>            Team config (fonts, type scale, banned copy, custom
+                             rules). Default: mudara.config.mjs, .js, or .json
+                             in the current directory, if one exists
+  --no-config                Ignore any config file and use the default audit
   -h, --help                 Show this help
   -v, --version              Show the version
 
@@ -74,6 +78,8 @@ export function parseCli(argv) {
         wait: { type: "string", default: "300" },
         serve: { type: "string" },
         browser: { type: "string" },
+        config: { type: "string" },
+        "no-config": { type: "boolean", default: false },
         write: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "v", default: false },
@@ -95,6 +101,7 @@ export function parseCli(argv) {
     throw new UsageError(command === "fix" ? "fix needs at least one HTML file" : "audit needs at least one URL or HTML file");
   }
   if (values.write && command !== "fix") throw new UsageError("--write only applies to mudara fix");
+  if (values.config && values["no-config"]) throw new UsageError("--config and --no-config cannot be used together");
   if (!FORMATS.includes(values.format)) {
     throw new UsageError(`--format must be one of ${FORMATS.join(", ")}, got "${values.format}"`);
   }
@@ -117,6 +124,8 @@ export function parseCli(argv) {
       wait: integer("wait", values.wait, 0, 60000),
       serve: values.serve,
       browser: values.browser ?? process.env.MUDARA_CHROME,
+      config: values.config,
+      noConfig: values["no-config"],
     },
   };
 }

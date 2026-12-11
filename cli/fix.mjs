@@ -32,6 +32,7 @@ async function fixFile(file, options) {
     source,
     tags,
     before.map((issue) => ({ issue: strip(issue), src: issue.src })),
+    options.auditConfig,
   );
 
   const base = { file, fixes: [], hints: plan.hints };

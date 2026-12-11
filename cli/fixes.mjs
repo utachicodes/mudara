@@ -25,10 +25,10 @@ const HINT_REASONS = {
 };
 
 /** The scale steps nearest to `size`: one entry, or two when the size is exactly between steps. */
-function nearestSteps(size) {
+function nearestSteps(size, scale = TYPE_SCALE_PX) {
   let best = [];
   let bestDistance = Infinity;
-  for (const step of TYPE_SCALE_PX) {
+  for (const step of scale) {
     const distance = Math.abs(step - size);
     if (distance < bestDistance - 1e-9) {
       best = [step];
@@ -56,17 +56,19 @@ function inlineValue(source, tag, property) {
 }
 
 /** One issue's proposal: `{ changes }` for the style attribute, or `{ hint }`. */
-function propose(issue, source, tag) {
+function propose(issue, source, tag, config = {}) {
   switch (issue.code) {
     case "font-size-off-scale": {
       const size = px(issue.observed);
       if (size === null) return { hint: "the size is not a plain px value" };
-      const steps = nearestSteps(size);
+      const teamScale = config.typeScale?.length ? config.typeScale : null;
+      const steps = nearestSteps(size, teamScale ?? TYPE_SCALE_PX);
       if (steps.length > 1) {
         return { hint: `${size}px is exactly between ${steps[0]}px and ${steps[1]}px, so a person should pick one` };
       }
       const step = steps[0];
-      const token = FONT_SIZE_TOKENS[step];
+      // Mudara's tokens only describe Mudara's own scale; a team scale gets plain px.
+      const token = teamScale ? undefined : FONT_SIZE_TOKENS[step];
       const set = token ? `var(${token}, ${step}px)` : `${step}px`;
       return { changes: [{ property: "font-size", set }], summary: `font-size ${size}px to ${set}` };
     }
@@ -88,7 +90,7 @@ function propose(issue, source, tag) {
       if (height === undefined || px(height) === null) {
         return { hint: "the height does not come from a plain inline px height" };
       }
-      const set = `${TOUCH_TARGET_FIX_PX}px`;
+      const set = `${Math.max(TOUCH_TARGET_FIX_PX, config.minTargetHeight ?? 0)}px`;
       return {
         changes: [{ property: "height", remove: true }, { property: "min-height", set }],
         summary: `height ${height} to min-height ${set}`,
@@ -108,7 +110,7 @@ function propose(issue, source, tag) {
  *                element is not in the source (built at runtime, or implied by the parser)
  * @returns `{ fixes, hints, edits }`. Each fix covers one start tag and may resolve several issues.
  */
-export function planFixes(source, tags, issues) {
+export function planFixes(source, tags, issues, config = {}) {
   const byTag = new Map();
   const hints = [];
   const hint = (entry, reason) =>
@@ -120,7 +122,7 @@ export function planFixes(source, tags, issues) {
       continue;
     }
     const tag = tags[entry.src];
-    const proposal = propose(entry.issue, source, tag);
+    const proposal = propose(entry.issue, source, tag, config);
     if (proposal.hint) {
       hint(entry, proposal.hint);
       continue;

@@ -7,6 +7,16 @@ const hot = import.meta.hot;
 const MIN_INTERVAL = 500;
 const MAX_WAIT = 3000;
 
+// Team config arrives as data; custom rules come as source text and become functions here.
+const auditOptions = config.audit && {
+  ...config.audit,
+  customRules: config.audit.customRules?.map(({ code, severity, checkSource }) => ({
+    code,
+    severity,
+    check: new Function(`return (${checkSource});`)(),
+  })),
+};
+
 let timer = 0;
 let firstScheduledAt = 0;
 let lastRunAt = 0;
@@ -23,7 +33,7 @@ function run() {
   const root = document.querySelector(config.root) ?? document.body;
   let issues;
   try {
-    issues = auditUI(root).filter((issue) => !config.ignore.includes(issue.code));
+    issues = auditUI(root, auditOptions).filter((issue) => !config.ignore.includes(issue.code));
   } catch (error) {
     console.warn("[mudara] the audit threw:", error);
     return;
