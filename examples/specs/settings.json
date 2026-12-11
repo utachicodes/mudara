@@ -1,0 +1,24 @@
+{
+  "specVersion": 1,
+  "screen": "settings",
+  "title": "Workspace settings",
+  "description": "Changes apply to everyone in the workspace.",
+  "sections": [
+    {
+      "title": "General",
+      "fields": [
+        { "type": "text", "id": "workspace-name", "label": "Workspace name", "required": true, "value": "Northwind" },
+        { "type": "email", "id": "billing-email", "label": "Billing email", "hint": "Invoices are sent here.", "value": "billing@northwind.example" }
+      ]
+    },
+    {
+      "title": "Notifications",
+      "description": "Choose what reaches your inbox.",
+      "fields": [
+        { "type": "select", "id": "digest", "label": "Email digest", "options": ["Daily", "Weekly", "Never"], "value": "Weekly" },
+        { "type": "checkbox", "id": "mentions", "label": "Email me when someone mentions me", "checked": true }
+      ]
+    }
+  ],
+  "save": { "label": "Save changes" }
+}
