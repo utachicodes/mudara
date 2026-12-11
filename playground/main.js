@@ -268,3 +268,25 @@ for (const button of document.querySelectorAll(".glass--button")) {
     button.style.removeProperty("--glass-y");
   });
 }
+
+// Devtools are loaded only when asked for, so the demo does not pay for them otherwise.
+const devtoolsButton = document.getElementById("open-devtools");
+let devtools;
+
+function showDevtoolsState(open) {
+  devtoolsButton.setAttribute("aria-pressed", String(open));
+  devtoolsButton.textContent = open ? "Close devtools panel" : "Open devtools panel";
+}
+
+async function setDevtools(open) {
+  if (!devtools) {
+    const { installDevtools } = await import("/dist/devtools/index.js");
+    devtools = installDevtools({ states: { ui }, root: document.body, onClose: () => showDevtoolsState(false) });
+  }
+  if (open) devtools.open();
+  else devtools.close();
+  showDevtoolsState(open);
+}
+
+devtoolsButton.addEventListener("click", () => setDevtools(devtoolsButton.getAttribute("aria-pressed") !== "true"));
+if (new URLSearchParams(location.search).has("devtools")) setDevtools(true);
