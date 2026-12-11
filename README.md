@@ -289,6 +289,17 @@ It fixes four things in inline styles (off-scale sizes, select padding, removed 
 
 For coding agents that speak MCP, `mudara-mcp` exposes the audit, a dry-run fix, an apply-fix, and the rule docs as tools and resources. See [docs/mcp.md](docs/mcp.md).
 
+## UI specs
+
+A model can describe a screen as a small JSON spec instead of writing markup. Mudara validates it, with errors that say how to fix each problem, and renders it with the guarded primitives, so a valid spec passes the audit.
+
+```sh
+npx mudara spec validate screens/*.json
+npx mudara spec audit screens/*.json
+```
+
+Four screens: form, settings, table, dashboard. See [docs/spec.md](docs/spec.md) and [examples/specs](examples/specs).
+
 ## React, Vue and Svelte
 
 ```js
