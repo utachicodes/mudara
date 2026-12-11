@@ -289,6 +289,10 @@ It fixes four things in inline styles (off-scale sizes, select padding, removed 
 
 For coding agents that speak MCP, `mudara-mcp` exposes the audit, a dry-run fix, an apply-fix, and the rule docs as tools and resources. See [docs/mcp.md](docs/mcp.md).
 
+## Examples
+
+The [gallery](https://mudara.utachi.website/gallery/) has a form, a settings screen, a table, a dashboard and an internal tool. Each one is rendered and audited live in your browser, links its source, and explains the patterns it uses. Two are broken on purpose, to show what a rule catches. Run it locally with `npm run dev` and open `/gallery/`.
+
 ## UI specs
 
 A model can describe a screen as a small JSON spec instead of writing markup. Mudara validates it, with errors that say how to fix each problem, and renders it with the guarded primitives, so a valid spec passes the audit.
