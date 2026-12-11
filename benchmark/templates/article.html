@@ -1,0 +1,20 @@
+<style>
+  .ar { max-width: 680px; padding: 24px; font-family: Georgia, serif; font-size: 18px; line-height: 1.6; color: #222222; }
+  .ar h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+  .ar .meta { font-size: 14px; color: #555555; margin: 0 0 24px; }
+  .ar h2 { font-size: 24px; margin: 32px 0 8px; }
+  .ar blockquote { margin: 16px 0; padding-left: 16px; border-left: 4px solid #999999; }
+  .ar figure { margin: 24px 0; }
+  .ar figcaption { font-size: 14px; color: #555555; }
+</style>
+<article class="ar">
+  <h1>How a small team cut its release time in half</h1>
+  <p class="meta">By Dana Whitfield, nine minute read</p>
+  <p>When the platform group at a mid-sized logistics company started tracking how long a change took to reach customers, the number was embarrassing. A typical fix waited eleven days between the last review comment and the first user seeing it.</p>
+  <h2>Finding the real bottleneck</h2>
+  <p>Most of the delay had nothing to do with writing code. Changes sat in a queue for a manual approval step that only two people could perform, and both of them spent half of every week in meetings.</p>
+  <figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23cfd8e3'/%3E%3C/svg%3E" alt="Chart of release time before and after the change" width="64" height="64" /><figcaption>Median days from approval to release, by quarter.</figcaption></figure>
+  <blockquote>We did not need to work faster. We needed to stop waiting for each other.</blockquote>
+  <h2>What changed</h2>
+  <p>The team replaced the approval queue with automated checks and a rotating on-call reviewer. Within two months, the median wait dropped from eleven days to five.</p>
+</article>

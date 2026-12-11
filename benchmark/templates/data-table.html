@@ -1,0 +1,30 @@
+<style>
+  .dt { background: #ffffff; color: #1c1c1c; font-family: system-ui, sans-serif; padding: 24px; }
+  .dt h1 { font-size: 24px; margin: 0 0 16px; }
+  .dt .tools { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
+  .dt label { display: block; font-size: 14px; margin-bottom: 4px; }
+  .dt input, .dt select { min-height: 44px; padding: 0 12px; border: 1px solid #8a8f98; border-radius: 6px; font-size: 16px; background: #ffffff; color: #1c1c1c; }
+  .dt select { appearance: none; padding-right: 40px; }
+  .dt table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .dt th, .dt td { text-align: left; padding: 12px; border-bottom: 1px solid #d8dbe0; }
+  .dt .scroll { overflow-x: auto; }
+  .dt button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #1d4ed8; color: #ffffff; font-size: 16px; }
+</style>
+<div class="dt">
+  <h1>Orders</h1>
+  <div class="tools">
+    <div><label for="q">Search orders</label><input id="q" type="search" /></div>
+    <div><label for="status">Status</label><select id="status"><option>All orders waiting for fulfilment</option><option>Shipped</option><option>Refunded</option></select></div>
+    <button type="button">Export CSV</button>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th></tr></thead>
+      <tbody>
+        <tr><td>#1042</td><td>Northwind Traders</td><td>Shipped</td><td>$1,240.00</td></tr>
+        <tr><td>#1043</td><td>Contoso Limited</td><td>Waiting for fulfilment</td><td>$318.50</td></tr>
+        <tr><td>#1044</td><td>Fabrikam Studios</td><td>Refunded</td><td>$89.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>

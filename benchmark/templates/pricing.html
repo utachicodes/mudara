@@ -1,0 +1,20 @@
+<style>
+  .pr { background: #ffffff; color: #1f2933; font-family: system-ui, sans-serif; padding: 32px; }
+  .pr h1 { font-size: 30px; margin: 0 0 8px; }
+  .pr .lead { font-size: 18px; color: #52606d; margin: 0 0 24px; max-width: 56ch; }
+  .pr .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .pr .tier { border: 1px solid #cbd2d9; border-radius: 12px; padding: 20px; }
+  .pr .tier h2 { font-size: 20px; margin: 0 0 8px; }
+  .pr .price { font-size: 24px; font-weight: 700; margin: 0 0 12px; }
+  .pr ul { padding-left: 20px; color: #3e4c59; font-size: 16px; }
+  .pr .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 8px; background: #1f4ed8; color: #ffffff; font-size: 16px; text-decoration: none; }
+</style>
+<div class="pr">
+  <h1>Simple pricing for growing teams</h1>
+  <p class="lead">Pick a plan today and change it whenever your team grows. Every plan includes unlimited projects.</p>
+  <div class="tiers">
+    <section class="tier"><h2>Starter</h2><p class="price">$0 per month</p><ul><li>Up to three teammates</li><li>Community support</li></ul><a class="cta" href="/signup?plan=starter">Start for free</a></section>
+    <section class="tier"><h2>Team</h2><p class="price">$24 per month</p><ul><li>Unlimited teammates</li><li>Email support within one day</li></ul><a class="cta" href="/signup?plan=team">Choose Team</a></section>
+    <section class="tier"><h2>Enterprise</h2><p class="price">Custom pricing</p><ul><li>Single sign-on and audit logs</li><li>A dedicated success manager</li></ul><a class="cta" href="/contact">Talk to sales</a></section>
+  </div>
+</div>
