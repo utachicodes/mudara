@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team settings</title>
+  <style>
+    body { margin: 0; padding: 24px; font-family: system-ui, sans-serif; color: #1f2933; background: #ffffff; }
+    main { max-width: 640px; }
+    label { display: block; margin-bottom: 4px; }
+    .field { margin-bottom: 16px; }
+    input, select { box-sizing: border-box; min-height: 44px; width: 100%; padding: 0 12px; }
+    .muted { color: #b8c0cc; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Team settings</h1>
+    <h3>Notifications</h3>
+    <p style="font-size: 26px">Choose how your team hears about changes</p>
+    <p class="muted">Changes apply to everyone on the team.</p>
+    <p style="font-size: 15px">Quarterly digest — sent on the first Monday.</p>
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="48" height="48">
+
+    <div class="field">
+      <label for="channel">Channel</label>
+      <select id="channel" style="padding-right: 4px">
+        <option>Email, sent to the team owner and billing contacts</option>
+        <option>Slack</option>
+      </select>
+    </div>
+    <div class="field">
+      <input type="text" placeholder="Name of the digest">
+    </div>
+    <button type="button" style="height: 24px; outline: none">Save changes</button>
+  </main>
+</body>
+</html>
