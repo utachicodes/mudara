@@ -115,6 +115,8 @@ fixes. It is meant for a pull-request comment or a coding agent's next prompt.
 
 GitHub's Ubuntu runners include Chrome.
 
+To apply the safe fixes, see [fix.md](fix.md).
+
 ## Using it from an agent
 
 Run the audit, read the `fix` of each issue, apply them, and run it again until

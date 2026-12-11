@@ -29,7 +29,7 @@ Mudara is not a bundler, CSS engine, JavaScript runtime, or full-stack framework
 4. Fix reported issues from structured evidence.
 5. Rerun the audit until it passes.
 
-The runtime, primitives, in-browser audit, and `mudara audit` CLI exist today. Autofixes, agent skill, MCP server, and framework integrations are tracked in the roadmap below.
+The runtime, primitives, in-browser audit, `mudara audit` CLI, and `mudara fix` exist today. Agent skill, MCP server, and framework integrations are tracked in the roadmap below.
 
 ## What ships today
 
@@ -247,6 +247,15 @@ npx mudara audit https://staging.example.com --format json --fail-on warning
 It exits 0 when clean, 1 when issues are at or above `--fail-on`, and 2 on a usage or
 runtime error. The JSON report has a versioned schema. See [docs/cli.md](docs/cli.md).
 
+Apply the fixes that have one right answer, and get a list of what needs a person:
+
+```sh
+npx mudara fix ./page.html            # dry run, writes nothing
+npx mudara fix ./page.html --write    # apply, only if a rerun confirms it worked
+```
+
+It fixes four things in inline styles (off-scale sizes, select padding, removed focus outlines, short touch targets) and reports the rest as hints. See [docs/fix.md](docs/fix.md).
+
 ## API
 
 Reactivity:
@@ -320,7 +329,7 @@ Current limitations:
 - The compiler transform for bare local variables is planned.
 - Contrast checks run when computed colors are available in the browser.
 - Layout rules need a real browser; see [Layout rules](#layout-rules).
-- Cross-framework source adapters, CLI, autofixes, agent skill, MCP server, and `mudara init` are on the roadmap, not shipped yet.
+- Cross-framework source adapters, agent skill, MCP server, and `mudara init` are on the roadmap, not shipped yet.
 
 ## Development
 
