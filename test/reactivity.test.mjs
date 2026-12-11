@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   batch,
   computed,
+  createOwner,
   effect,
   reactive,
   state,
@@ -71,4 +72,23 @@ test("batch coalesces effect runs", () => {
   dispose();
 
   assert.equal(runs, 2);
+});
+
+test("an owner whose function throws disposes the effects it created", () => {
+  const ui = state({ n: 0 });
+  let runs = 0;
+  assert.throws(
+    () =>
+      createOwner(() => {
+        effect(() => {
+          runs++;
+          void ui.n;
+        });
+        throw new Error("boom");
+      }),
+    /boom/,
+  );
+  const after = runs;
+  ui.n++;
+  assert.equal(runs, after);
 });
