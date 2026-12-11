@@ -289,6 +289,19 @@ It fixes four things in inline styles (off-scale sizes, select padding, removed 
 
 For coding agents that speak MCP, `mudara-mcp` exposes the audit, a dry-run fix, an apply-fix, and the rule docs as tools and resources. See [docs/mcp.md](docs/mcp.md).
 
+## Feedback while you develop (Vite)
+
+```js
+// vite.config.js
+import mudara from "mudara/vite";
+
+export default { plugins: [mudara()] };
+```
+
+The plugin audits the page in your own browser tab, reruns it as you edit, and reports in
+the terminal and a small overlay. Dev server only; production builds are untouched. See
+[docs/vite.md](docs/vite.md) for options and troubleshooting.
+
 ## API
 
 Reactivity:
