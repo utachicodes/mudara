@@ -1,0 +1,104 @@
+import { parseArgs } from "node:util";
+
+export class UsageError extends Error {}
+
+export const FORMATS = ["json", "markdown"];
+export const FAIL_ON = ["error", "warning", "none"];
+
+export const HELP = `mudara audit: run the Mudara UX audit against rendered pages
+
+Usage
+  mudara audit <target...> [options]
+
+A target is an http(s) URL or a path to an HTML file. Files are served from a
+local static server so absolute asset paths such as /dist/index.js resolve.
+
+Options
+  --format <json|markdown>   Report format (default markdown)
+  --output <file>            Write the report to a file instead of stdout
+  --fail-on <level>          Exit 1 at this severity or worse: error (default),
+                             warning, or none
+  --root <selector>          Audit inside this element (default body)
+  --exclude <selector>       Remove matching elements first; repeatable
+  --width <px>               Viewport width (default 1280)
+  --height <px>              Viewport height (default 800)
+  --wait <ms>                Extra settle time after load (default 300)
+  --serve <dir>              Static server root for file targets (default: the
+                             current directory, or the file's folder if outside it)
+  --browser <path>           Chrome or Chromium binary (or set MUDARA_CHROME)
+  -h, --help                 Show this help
+  -v, --version              Show the version
+
+Exit codes
+  0  no issues at or above --fail-on
+  1  issues found at or above --fail-on
+  2  usage or runtime error (bad flag, missing file, browser did not start)
+
+Needs playwright-core and a local Chrome: npm install --save-dev playwright-core
+`;
+
+function integer(name, value, min, max) {
+  const text = String(value);
+  const number = Number(text);
+  if (!/^\d+$/.test(text) || number < min || number > max) {
+    throw new UsageError(`--${name} must be a whole number from ${min} to ${max}, got "${text}"`);
+  }
+  return number;
+}
+
+/** Parse argv (without node and script) into a command description. */
+export function parseCli(argv) {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        format: { type: "string", default: "markdown" },
+        output: { type: "string" },
+        "fail-on": { type: "string", default: "error" },
+        root: { type: "string", default: "body" },
+        exclude: { type: "string", multiple: true, default: [] },
+        width: { type: "string", default: "1280" },
+        height: { type: "string", default: "800" },
+        wait: { type: "string", default: "300" },
+        serve: { type: "string" },
+        browser: { type: "string" },
+        help: { type: "boolean", short: "h", default: false },
+        version: { type: "boolean", short: "v", default: false },
+      },
+    });
+  } catch (error) {
+    throw new UsageError(error.message);
+  }
+  const { values, positionals } = parsed;
+  if (values.help) return { command: "help" };
+  if (values.version) return { command: "version" };
+
+  const [command, ...targets] = positionals;
+  if (command === undefined) return { command: "help" };
+  if (command !== "audit") throw new UsageError(`unknown command "${command}". Try: mudara audit <target>`);
+  if (targets.length === 0) throw new UsageError("audit needs at least one URL or HTML file");
+  if (!FORMATS.includes(values.format)) {
+    throw new UsageError(`--format must be one of ${FORMATS.join(", ")}, got "${values.format}"`);
+  }
+  if (!FAIL_ON.includes(values["fail-on"])) {
+    throw new UsageError(`--fail-on must be one of ${FAIL_ON.join(", ")}, got "${values["fail-on"]}"`);
+  }
+  return {
+    command: "audit",
+    targets,
+    options: {
+      format: values.format,
+      output: values.output,
+      failOn: values["fail-on"],
+      root: values.root,
+      exclude: values.exclude,
+      width: integer("width", values.width, 200, 10000),
+      height: integer("height", values.height, 200, 10000),
+      wait: integer("wait", values.wait, 0, 60000),
+      serve: values.serve,
+      browser: values.browser ?? process.env.MUDARA_CHROME,
+    },
+  };
+}

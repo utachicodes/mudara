@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mudara.utachi.website/schema/audit-report.schema.json",
+  "title": "Mudara audit report",
+  "description": "Output of `mudara audit --format json`. schemaVersion changes only on breaking changes; new optional fields do not bump it.",
+  "type": "object",
+  "required": ["schemaVersion", "tool", "options", "summary", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "const": "mudara" },
+        "version": { "type": "string" }
+      }
+    },
+    "options": {
+      "type": "object",
+      "required": ["root", "exclude", "failOn"],
+      "additionalProperties": false,
+      "properties": {
+        "root": { "type": "string" },
+        "exclude": { "type": "array", "items": { "type": "string" } },
+        "failOn": { "enum": ["error", "warning", "none"] }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["targets", "error", "warning"],
+      "additionalProperties": false,
+      "properties": {
+        "targets": { "type": "integer", "minimum": 0 },
+        "error": { "type": "integer", "minimum": 0 },
+        "warning": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["target", "url", "viewport", "counts", "issues"],
+        "additionalProperties": false,
+        "properties": {
+          "target": { "type": "string", "description": "The target exactly as given on the command line." },
+          "url": { "type": ["string", "null"], "description": "The page URL for remote targets, null for local files (they are served on a random local port)." },
+          "viewport": {
+            "type": "object",
+            "required": ["width", "height"],
+            "additionalProperties": false,
+            "properties": {
+              "width": { "type": "integer" },
+              "height": { "type": "integer" }
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": ["error", "warning"],
+            "additionalProperties": false,
+            "properties": {
+              "error": { "type": "integer", "minimum": 0 },
+              "warning": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "issues": { "type": "array", "items": { "$ref": "#/$defs/issue" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "issue": {
+      "type": "object",
+      "required": ["code", "severity", "message"],
+      "properties": {
+        "code": { "type": "string", "description": "Stable rule code. Match on this, not on the message." },
+        "severity": { "enum": ["error", "warning"] },
+        "message": { "type": "string" },
+        "selector": { "type": "string" },
+        "expected": { "type": "string" },
+        "observed": { "type": "string" },
+        "fix": { "type": "string" },
+        "box": {
+          "type": "object",
+          "required": ["x", "y", "width", "height"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number" },
+            "height": { "type": "number" }
+          }
+        }
+      }
+    }
+  }
+}
