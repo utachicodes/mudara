@@ -263,8 +263,8 @@
 .md-input:hover,
 .md-select:hover { border-color: var(--md-border-strong); }
 
-.md-input:[aria-invalid="true"],
-.md-select:[aria-invalid="true"] { border-color: var(--md-danger); }
+.md-input[aria-invalid="true"],
+.md-select[aria-invalid="true"] { border-color: var(--md-danger); }
 
 .md-input:focus-visible,
 .md-select:focus-visible,
