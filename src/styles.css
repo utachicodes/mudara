@@ -38,8 +38,10 @@
   --md-accent-text: #ffffff;
   --md-danger: #b42318;
   --md-danger-surface: #fef3f2;
+  --md-danger-text: #ffffff;
   --md-success: #067647;
   --md-success-surface: #ecfdf3;
+  --md-warning: #93370d;
   --md-warning-surface: #fffaeb;
   --md-ring: rgb(37 99 235 / 0.18);
   --md-shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
@@ -54,8 +56,12 @@
     --md-text-muted: #a3adbb;
     --md-border: #394150;
     --md-border-strong: #556175;
+    --md-danger: #ff8a7a;
     --md-danger-surface: #3a1713;
+    --md-danger-text: #2a0d09;
+    --md-success: #6ee7a8;
     --md-success-surface: #123026;
+    --md-warning: #f5c36b;
     --md-warning-surface: #342a10;
     --md-ring: rgb(96 165 250 / 0.28);
     --md-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
@@ -145,7 +151,7 @@
 .md-button--ghost:hover { background: var(--md-surface-muted); }
 .md-button--danger {
   background: var(--md-danger);
-  color: #ffffff;
+  color: var(--md-danger-text);
 }
 .md-button:disabled {
   opacity: 0.55;
@@ -181,7 +187,7 @@
 }
 .md-badge--warning {
   background: var(--md-warning-surface);
-  color: #93370d;
+  color: var(--md-warning);
 }
 .md-badge--danger {
   background: var(--md-danger-surface);

@@ -1,0 +1,9 @@
+<!--
+description: The same tiny button in an open <details> is on screen, so it is still flagged. Guards the closed-details skip from hiding real problems.
+expect: touch-target-size
+requires: layout
+-->
+<details open style="width: 300px">
+  <summary style="min-height: 44px">Show the source</summary>
+  <button type="button" style="height: 20px">Copy</button>
+</details>

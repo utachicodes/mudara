@@ -1,0 +1,11 @@
+<!--
+description: Tall, wide and tiny content inside a closed <details> is not rendered, so it has no tap target to measure and nothing that overflows. Must report nothing.
+expect: none
+requires: layout
+-->
+<details style="width: 300px">
+  <summary style="min-height: 44px">Show the source</summary>
+  <pre style="height: 600px; width: 900px; overflow: visible">line one
+line two</pre>
+  <button type="button" style="height: 20px">Copy</button>
+</details>
