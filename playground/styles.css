@@ -9,7 +9,7 @@
   --panel-3: #2a2119;
   --site-text: #f7efe3;
   --site-muted: #b8a894;
-  --site-faint: #8a7a68;
+  --site-faint: #9a8a77;
   --line: #3a2f24;
   --line-strong: #574739;
   --blue: #e07840;
@@ -999,7 +999,7 @@ code {
   scrollbar-width: thin;
 }
 
-.code-block .c { color: #8a7a68; font-style: italic; }
+.code-block .c { color: var(--site-faint); font-style: italic; }
 .code-block .k { color: #f08a5d; }
 .code-block .s { color: #b5c99a; }
 .code-block .f { color: #d9b26a; }
