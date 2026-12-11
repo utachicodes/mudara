@@ -1,0 +1,7 @@
+{
+  "specVersion": 1,
+  "screen": "form",
+  "title": "Sign up",
+  "fields": [{ "type": "txt", "id": "name", "label": "Name" }],
+  "submit": { "label": "" }
+}
