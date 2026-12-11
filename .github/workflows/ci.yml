@@ -20,10 +20,14 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
       - run: npm ci
+      # React, Solid, Ripple and Vite for the runtime benchmark's equivalence test.
+      - run: npm run bench:runtime:setup
       - run: npm run build
       - run: npm test
       # Layout rules need a real browser. GitHub's Ubuntu runners ship Chrome.
       - run: npm run test:browser
+        env:
+          MUDARA_REQUIRE_BENCH: "1"
       - run: node --check playground/main.js
       # The CLI against the real playground, as a user would run it.
       - run: node bin/mudara.mjs audit playground/index.html --exclude '#broken-example' --fail-on warning --format json --output /dev/null

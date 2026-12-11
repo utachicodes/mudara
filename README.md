@@ -250,6 +250,8 @@ Limitations:
 
 ### Accuracy
 
+How the runtime compares with Solid, Ripple, and React on bundle size, startup, update latency, and memory is in [docs/benchmarks/runtime.md](docs/benchmarks/runtime.md), with the method, raw data, and caveats. Rerun it with `npm run bench:runtime`.
+
 How well the audit finds seeded defects, and how often it is wrong on clean pages, is measured by a benchmark you can rerun with `npm run benchmark`. The latest results, the method, and the known gaps are in [docs/benchmark](docs/benchmark/README.md).
 
 
@@ -443,7 +445,6 @@ Mudara is moving from a single runtime toward a cross-framework guardrail layer.
 
 ### Runtime depth
 
-- Publish runtime benchmarks against Solid, Ripple, and React (#17)
 - Spike a compiler transform for bare local reactivity (#18)
 - Add SSR and hydration (#19)
 
