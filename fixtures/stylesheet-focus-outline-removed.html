@@ -1,0 +1,9 @@
+<!--
+description: A :focus rule removes the outline and offers no other focus indicator.
+expect: focus-outline-removed
+requires: layout
+-->
+<style>
+  .go:focus { outline: none; }
+</style>
+<button class="go" style="min-height: 44px">Go</button>
