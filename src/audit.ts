@@ -120,15 +120,48 @@ function luminance(color: { r: number; g: number; b: number }): number {
   return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
 }
 
-function effectiveBackground(element: Element): string | undefined {
-  let current: Element | null = element;
-  while (current) {
-    const background = computedStyle(current)?.backgroundColor;
-    const parsed = background ? parseRgb(background) : undefined;
-    if (parsed && parsed.a > 0) return background;
-    current = current.parentElement;
+interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
+/** `top` drawn at `alpha` opacity over `under`. */
+function blend(top: Rgb, alpha: number, under: Rgb): Rgb {
+  const mix = (a: number, b: number): number => a * alpha + b * (1 - alpha);
+  return { r: mix(top.r, under.r), g: mix(top.g, under.g), b: mix(top.b, under.b) };
+}
+
+const rgbText = (color: Rgb): string =>
+  `rgb(${Math.round(color.r)}, ${Math.round(color.g)}, ${Math.round(color.b)})`;
+
+/**
+ * The color text sits on, or undefined when it cannot be known. Translucent
+ * layers are composited over what is behind them. A background image or
+ * gradient makes the color unknowable. With no opaque background anywhere up
+ * the tree, the page shows the browser canvas, which is white unless the page
+ * opts into a dark color scheme.
+ */
+function effectiveBackground(element: Element): Rgb | undefined {
+  const layers: Array<{ color: Rgb; alpha: number }> = [];
+  let base: Rgb | undefined;
+  for (let current: Element | null = element; current && !base; current = current.parentElement) {
+    const style = computedStyle(current);
+    if (style?.backgroundImage && style.backgroundImage !== "none") return undefined;
+    const parsed = style?.backgroundColor ? parseRgb(style.backgroundColor) : undefined;
+    if (!parsed || parsed.a <= 0) continue;
+    if (parsed.a >= 1) base = parsed;
+    else layers.push({ color: parsed, alpha: parsed.a });
   }
-  return undefined;
+  if (!base) {
+    const root = element.ownerDocument?.documentElement;
+    const scheme = root ? (computedStyle(root)?.colorScheme ?? "") : "";
+    if (/dark/.test(scheme)) return undefined;
+    base = { r: 255, g: 255, b: 255 };
+  }
+  let color: Rgb = base;
+  for (const layer of layers.reverse()) color = blend(layer.color, layer.alpha, color);
+  return color;
 }
 
 function accessibleName(element: Element): string {
@@ -450,10 +483,13 @@ export function auditUI(root: Element): AuditIssue[] {
     );
     if (directText) {
       const computed = computedStyle(element);
-      const foreground = computed?.color ? parseRgb(computed.color) : undefined;
-      const backgroundValue = effectiveBackground(element);
-      const background = backgroundValue ? parseRgb(backgroundValue) : undefined;
-      if (foreground && background && foreground.a > 0 && background.a > 0) {
+      const parsedForeground = computed?.color ? parseRgb(computed.color) : undefined;
+      const background = effectiveBackground(element);
+      const foreground =
+        parsedForeground && background && parsedForeground.a > 0
+          ? blend(parsedForeground, parsedForeground.a, background)
+          : undefined;
+      if (foreground && background) {
         const foregroundLuminance = luminance(foreground);
         const backgroundLuminance = luminance(background);
         const ratio =
@@ -471,7 +507,7 @@ export function auditUI(root: Element): AuditIssue[] {
             element,
             {
               expected: `>= ${required}:1`,
-              observed: `${ratio.toFixed(2)}:1 (${computed?.color} on ${backgroundValue})`,
+              observed: `${ratio.toFixed(2)}:1 (${rgbText(foreground)} on ${rgbText(background)})`,
               fix: "Use var(--md-text) or var(--md-text-muted) for text, or darken the text or lighten the background until the ratio passes.",
             },
           );

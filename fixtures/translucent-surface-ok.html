@@ -1,0 +1,10 @@
+<!--
+description: Light text on a translucent card over a dark page, plus semi-transparent text. Both clear 4.5:1 once the layers are composited. Must report nothing.
+expect: none
+-->
+<div style="background-color: #14100d; padding: 16px">
+  <div style="background-color: rgba(247, 239, 227, 0.08); padding: 12px">
+    <p style="color: #f7efe3">Readable on a translucent card.</p>
+    <p style="color: rgba(247, 239, 227, 0.78)">Semi-transparent text still passes.</p>
+  </div>
+</div>
