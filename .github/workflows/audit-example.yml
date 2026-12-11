@@ -1,0 +1,55 @@
+name: Audit example
+
+# Shows the Mudara action gating a build, and proves it: one job must pass on a
+# clean page, the other must fail on a seeded broken page. Copy the first job
+# into your own workflow. In your repo, drop the `command` line and install
+# mudara and playwright-core instead.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  passing-page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: ./
+        with:
+          targets: fixtures/clean-form.html
+          command: node bin/mudara.mjs
+          artifact-name: mudara-audit-passing
+
+  seeded-broken-page-fails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - id: gate
+        uses: ./
+        continue-on-error: true
+        with:
+          targets: fixtures/missing-alt-text.html
+          command: node bin/mudara.mjs
+          artifact-name: mudara-audit-broken
+      # The action must have failed the step, for the right reason.
+      - name: Check that the gate fired
+        run: |
+          echo "gate outcome: ${{ steps.gate.outcome }}, exit code: ${{ steps.gate.outputs.exit-code }}"
+          test "${{ steps.gate.outcome }}" = "failure"
+          test "${{ steps.gate.outputs.exit-code }}" = "1"
+          test "${{ steps.gate.outputs.errors }}" = "1"
