@@ -1,0 +1,94 @@
+name: Mudara audit
+description: Audit rendered pages for UX defects, upload the report, and fail the job when issues reach a chosen severity.
+author: utachicodes
+branding:
+  icon: check-square
+  color: orange
+
+inputs:
+  targets:
+    description: Whitespace-separated URLs or HTML file paths to audit.
+    required: true
+  fail-on:
+    description: "Lowest severity that fails the job: error, warning, or none."
+    default: error
+  root:
+    description: Audit inside this CSS selector.
+    default: ""
+  exclude:
+    description: CSS selectors to remove before auditing, one per line.
+    default: ""
+  width:
+    description: Viewport width in pixels.
+    default: ""
+  height:
+    description: Viewport height in pixels.
+    default: ""
+  wait:
+    description: Extra settle time after load, in milliseconds.
+    default: ""
+  command:
+    description: How to start the CLI. The default uses the mudara installed in your project.
+    default: npx --no-install mudara
+  artifact-name:
+    description: Name of the uploaded report artifact.
+    default: mudara-audit
+  comment:
+    description: Set to "true" to post or update one pull-request comment. Needs pull-requests write permission.
+    default: "false"
+  github-token:
+    description: Token used only for the optional comment. Defaults to the workflow token.
+    default: ${{ github.token }}
+
+outputs:
+  exit-code:
+    description: "0 clean, 1 issues at or above fail-on, 2 usage or runtime error."
+    value: ${{ steps.audit.outputs.exit-code }}
+  errors:
+    description: Number of error issues.
+    value: ${{ steps.audit.outputs.errors }}
+  warnings:
+    description: Number of warning issues.
+    value: ${{ steps.audit.outputs.warnings }}
+  report-json:
+    description: Path to the JSON report.
+    value: ${{ steps.audit.outputs.report-json }}
+  report-markdown:
+    description: Path to the Markdown report.
+    value: ${{ steps.audit.outputs.report-markdown }}
+
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      run: node "$ACTION_PATH/scripts/ci-audit.mjs"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        MUDARA_TARGETS: ${{ inputs.targets }}
+        MUDARA_FAIL_ON: ${{ inputs.fail-on }}
+        MUDARA_ROOT: ${{ inputs.root }}
+        MUDARA_EXCLUDE: ${{ inputs.exclude }}
+        MUDARA_WIDTH: ${{ inputs.width }}
+        MUDARA_HEIGHT: ${{ inputs.height }}
+        MUDARA_WAIT: ${{ inputs.wait }}
+        MUDARA_COMMAND: ${{ inputs.command }}
+        MUDARA_OUTPUT_DIR: mudara-audit
+        MUDARA_COMMENT: ${{ inputs.comment }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: mudara-audit/
+        if-no-files-found: warn
+
+    - name: Apply the gate
+      if: steps.audit.outputs.exit-code != '0'
+      shell: bash
+      run: |
+        echo "::error::Mudara audit exited ${EXIT_CODE}. See the job summary and the uploaded report."
+        exit "$EXIT_CODE"
+      env:
+        EXIT_CODE: ${{ steps.audit.outputs.exit-code }}
