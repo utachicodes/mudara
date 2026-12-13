@@ -93,7 +93,10 @@ test("the published report matches the newest committed results", async () => {
   const newest = files.at(-1);
   const { render } = await import(join(bench, "report.mjs"));
   const results = JSON.parse(await readFile(join(bench, "results", newest), "utf8"));
-  const expected = render(results, newest);
+  const baseline = files.length > 1
+    ? { name: files[0], results: JSON.parse(await readFile(join(bench, "results", files[0]), "utf8")) }
+    : null;
+  const expected = render(results, newest, baseline);
   const published = await readFile(resolve(here, "../docs/benchmarks/runtime.md"), "utf8");
   assert.equal(published, expected, "docs/benchmarks/runtime.md is stale: run npm run bench:runtime:report");
   assert.ok(!/—/.test(published), "no em dashes in the report");

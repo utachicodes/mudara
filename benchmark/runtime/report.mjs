@@ -30,7 +30,7 @@ function row(label, cells, { lowerIsBetter = true } = {}) {
   return `| ${label} | ${out.join(" | ")} |`;
 }
 
-export function render(results, fileName) {
+export function render(results, fileName, baseline = null) {
   const frameworks = ORDER.filter((f) => results.bundles[f]);
   const header = `| | ${frameworks.map((f) => NAMES[f]).join(" | ")} |\n|---|${frameworks.map(() => "---:").join("|")}|`;
   const { meta, settings } = results;
@@ -42,7 +42,7 @@ export function render(results, fileName) {
     "",
     "How Mudara compares with Solid, Ripple, and React on the same small apps, measured in the same browser on one machine. Read the [caveats](#caveats) before quoting any number. Reproduce everything with the commands in [How to rerun](#how-to-rerun).",
     "",
-    "Short version: Mudara ships the smallest bundles, starts about as fast as Solid and Ripple and about twice as fast as React, and updates values in place within a couple of milliseconds. It is much slower than Solid, Ripple, and (for removals and filters) React when a list changes shape: adding, removing, reordering, or filtering rows. Two `each()` problems that probably explain much of that are filed as issues ([#50](https://github.com/utachicodes/mudara/issues/50), [#51](https://github.com/utachicodes/mudara/issues/51)).",
+    ...shortVersion(results, frameworks),
     "",
     "## What was measured",
     "",
@@ -135,6 +135,28 @@ export function render(results, fileName) {
   push(row("1,000 rows", frameworks.map((f) => memoryCell(f, "loaded", "heap", (v) => `${mb(v)} MB`))));
   push(row("After churn", frameworks.map((f) => memoryCell(f, "cleared", "heap", (v) => `${mb(v)} MB`))));
   push(row("DOM nodes, 1,000 rows", frameworks.map((f) => memoryCell(f, "loaded", "nodes"))));
+  if (baseline) {
+    push(
+      "",
+      "### Mudara before and after the `each()` fix",
+      "",
+      `The first run of this benchmark (\`${baseline.name}\`) found that \`each()\` threw away and rebuilt every row on every update ([#51](https://github.com/utachicodes/mudara/issues/51)) and leaked a DOM node when a key repeated ([#50](https://github.com/utachicodes/mudara/issues/50)). Both are fixed. Same machine, same apps, median ms:`,
+      "",
+      "| Operation | Before | After | Change |",
+      "|---|---:|---:|---:|",
+    );
+    for (const fixture of ["rows", "todo"]) {
+      for (const op of Object.keys(results.latency.mudara?.[fixture] ?? {})) {
+        const before = baseline.results.latency.mudara?.[fixture]?.[op]?.samples;
+        if (!before?.length) continue;
+        const b = median(before);
+        const a = median(results.latency.mudara[fixture][op].samples);
+        const change = a < b ? `${(b / a).toFixed(1)}x faster` : `${(a / b).toFixed(1)}x slower`;
+        push(`| ${op} | ${ms(b)} | ${ms(a)} | ${Math.abs(a / b - 1) < 0.15 ? "about the same" : change} |`);
+      }
+    }
+  }
+
   push(
     "",
     "## What the numbers say",
@@ -152,7 +174,7 @@ export function render(results, fileName) {
     "- **Layout, not paint.** The timer ends after a forced layout. It does not include painting or compositing, so it understates what a user sees for every framework equally.",
     "- **Small apps.** Four small fixtures say little about a large application. Bundle size differences are mostly the fixed cost of each runtime and will matter less as an app grows.",
     "- **Not covered:** server rendering, hydration, memory under long sessions, other browsers, mobile devices, and a run with many different row shapes.",
-    "- **Mudara's list behavior.** The remove, swap, add, and filter results for Mudara are probably affected by two `each()` issues this benchmark found: it rebuilds rows whose index changed, and it leaks a DOM node when a key appears twice transiently. The first ([#51](https://github.com/utachicodes/mudara/issues/51)) is a suspected cause of the slow list results, not a confirmed one; the second is [#50](https://github.com/utachicodes/mudara/issues/50). The Mudara swap fixture wraps its two writes in `batch` to avoid the second issue, which is how you should write it today.",
+    "- **Mudara's list results changed during this work.** The first run found two `each()` problems ([#50](https://github.com/utachicodes/mudara/issues/50), [#51](https://github.com/utachicodes/mudara/issues/51)) that were fixed afterwards; the before and after table shows both runs. Only the newest run is used in the other tables.",
     "",
     "## How to rerun",
     "",
@@ -171,6 +193,17 @@ export function render(results, fileName) {
   return `${lines.join("\n")}\n`;
 }
 
+function shortVersion(results, frameworks) {
+  const gz = (f, fixture) => kb(results.bundles[f][fixture].gzip);
+  const start = (f) => median(results.startup[f].rows.normal);
+  const lat = (f, fixture, op) => median(results.latency[f][fixture][op].samples);
+  const ops = [["rows", "remove a row"], ["todo", "add an item (1,000 items)"], ["todo", "switch filter to active (1,000 items)"]];
+  const worst = Math.max(...ops.map(([fx, op]) => lat("mudara", fx, op)));
+  return [
+    `Short version: Mudara ships the smallest bundles (${gz("mudara", "hello")} KB gzipped for hello against ${gz("react", "hello")} KB for React) and starts about as fast as Solid and Ripple (rows app: ${ms(start("mudara"))} ms against ${ms(start("solid"))} and ${ms(start("ripple"))}) and about twice as fast as React (${ms(start("react"))} ms). Updating values in place is fast in every framework. List changes were Mudara's weak spot in the first run, because \`each()\` rebuilt every row on every update; after the fix, removing, adding, and filtering rows at 1,000 items cost up to ${ms(worst)} ms. Swapping two rows is the remaining gap. Read the [caveats](#caveats) before quoting any number.`,
+  ];
+}
+
 function takeaways(results, frameworks) {
   const sizes = (fixture) => Object.fromEntries(frameworks.map((f) => [f, results.bundles[f][fixture].gzip]));
   const hello = sizes("hello");
@@ -187,21 +220,20 @@ function takeaways(results, frameworks) {
     `- **Startup:** for the rows app the median first mount is ${Object.entries(startup).map(([f, v]) => `${NAMES[f]} ${ms(v)} ms`).join(", ")}.`,
   );
   const listOps = [
-    ["rows", "swap two rows"],
     ["rows", "remove a row"],
     ["todo", "add an item (1,000 items)"],
+    ["todo", "remove an item (1,000 items)"],
     ["todo", "switch filter to active (1,000 items)"],
+    ["rows", "swap two rows"],
   ];
-  const slow = listOps
-    .map(([fixture, op]) => {
-      const mine = latency("mudara", fixture, op);
-      const best = Math.min(...frameworks.filter((f) => f !== "mudara").map((f) => latency(f, fixture, op)));
-      return { op, ratio: mine / best };
-    })
-    .filter((x) => x.ratio > 1.5);
-  if (slow.length) {
+  out.push(
+    `- **List changes** (ms, 1,000 rows): ${listOps.map(([fixture, op]) => `${op}: ${frameworks.map((f) => `${NAMES[f]} ${ms(latency(f, fixture, op))}`).join(", ")}`).join("; ")}.`,
+  );
+  const swap = latency("mudara", "rows", "swap two rows");
+  const swapBest = Math.min(...frameworks.filter((f) => f !== "mudara").map((f) => latency(f, "rows", "swap two rows")));
+  if (swap > 3 * swapBest) {
     out.push(
-      `- **List changes are Mudara's weak spot:** ${slow.map((x) => `${x.op} (${x.ratio.toFixed(0)}x the fastest other framework)`).join(", ")}. The likely cause is the row rebuilding described in the caveats, which is filed as an issue and has not been fixed or re-measured yet.`,
+      `- **Swapping two rows is the remaining gap** (${ms(swap)} ms against ${ms(swapBest)} ms for the fastest other framework). The fixture writes the swap as two plain assignments, and \`each()\` runs after each write, so a row is destroyed and recreated in between ([#53](https://github.com/utachicodes/mudara/issues/53)). In Chrome that cost is mostly layout, not JavaScript.`,
     );
   }
   const fine = [
@@ -214,19 +246,21 @@ function takeaways(results, frameworks) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  // With no file given, use the newest full run in results/.
-  let file = process.argv[2]?.startsWith("--") ? undefined : process.argv[2];
-  if (!file) {
-    const { readdir } = await import("node:fs/promises");
-    const names = (await readdir(join(here, "results"))).filter((f) => f.endsWith(".json") && !f.includes("quick")).sort();
-    if (!names.length) {
-      console.error("no results found: run npm run bench:runtime first");
-      process.exit(2);
-    }
-    file = join(here, "results", names.at(-1));
+  // With no file given, use the newest full run in results/. The oldest is the "before the fix" baseline.
+  const { readdir } = await import("node:fs/promises");
+  const names = (await readdir(join(here, "results"))).filter((f) => f.endsWith(".json") && !f.includes("quick")).sort();
+  const given = process.argv[2]?.startsWith("--") ? undefined : process.argv[2];
+  if (!names.length && !given) {
+    console.error("no results found: run npm run bench:runtime first");
+    process.exit(2);
   }
+  const file = given ?? join(here, "results", names.at(-1));
   const results = JSON.parse(await readFile(resolve(file), "utf8"));
-  const markdown = render(results, file.split("/").pop());
+  const baselineName = names.length > 1 && names[0] !== file.split("/").pop() ? names[0] : null;
+  const baseline = baselineName
+    ? { name: baselineName, results: JSON.parse(await readFile(join(here, "results", baselineName), "utf8")) }
+    : null;
+  const markdown = render(results, file.split("/").pop(), baseline);
   if (process.argv.includes("--stdout")) process.stdout.write(markdown);
   else {
     const out = resolve(here, "../../docs/benchmarks/runtime.md");
