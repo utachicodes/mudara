@@ -1,4 +1,4 @@
-import { batch, each, h, mount, state } from "mudara";
+import { each, h, mount, state } from "mudara";
 import { rowSource } from "../../shared/data.js";
 
 const source = rowSource();
@@ -36,7 +36,7 @@ window.bench = {
   append: (n) => { ui.rows.push(...source.make(n)); },
   update: () => { for (let i = 0; i < ui.rows.length; i += 10) ui.rows[i].label += " !!!"; },
   select: (i) => { ui.selected = ui.rows[i].id; },
-  swap: () => batch(() => { const r = ui.rows; if (r.length > 998) { const t = r[1]; r[1] = r[998]; r[998] = t; } }),
+  swap: () => { const r = ui.rows; if (r.length > 998) { const t = r[1]; r[1] = r[998]; r[998] = t; } },
   remove: (i) => { ui.rows.splice(i, 1); },
   clear: () => { ui.rows = []; ui.selected = null; },
   count: () => ui.rows.length,

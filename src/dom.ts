@@ -2,6 +2,7 @@ import {
   createOwner,
   effect,
   onCleanup,
+  onDispose,
   untrack,
   type Dispose,
 } from "./reactivity.js";
@@ -16,6 +17,7 @@ export {
   effect,
   untrack,
   onCleanup,
+  onDispose,
   createOwner,
   toRaw,
   isReactive,
@@ -285,8 +287,10 @@ interface EachEntry {
 }
 
 /**
- * Keyed list rendering. Existing rows are reused while their item reference
- * is stable; new, removed, or replaced items dispose their previous branch.
+ * Keyed list rendering. A row is reused, and moved if needed, while its key and item
+ * reference are stable. It is rebuilt only when its item changes, or when its index changes and
+ * the render function declares an index parameter. Removed or replaced items dispose their branch.
+ * A key that appears more than once renders once per occurrence.
  */
 export function each<T>(
   items: () => Iterable<T> | null | undefined,
@@ -296,30 +300,34 @@ export function each<T>(
   const anchor = newText("");
   const holder = newFragment();
   place(holder, anchor);
-  const entries = new Map<unknown, EachEntry>();
+  // Entries per key, one slot per occurrence, so a key that appears twice renders twice.
+  let entries = new Map<unknown, EachEntry[]>();
+  // Rows are reused across updates only if they live outside the effect's per-run cleanup.
+  const usesIndex = renderItem.length >= 2;
 
   const removeEntry = (entry: EachEntry): void => {
     entry.dispose();
     entry.node.parentNode?.removeChild(entry.node);
   };
 
-  effect(() => {
-    onCleanup(() => {
-      for (const entry of entries.values()) removeEntry(entry);
-      entries.clear();
-    });
+  onDispose(() => {
+    for (const slot of entries.values()) for (const entry of slot) removeEntry(entry);
+    entries.clear();
+  });
 
+  effect(() => {
     const list = Array.from(items() ?? []);
-    const seen = new Set<unknown>();
+    const next = new Map<unknown, EachEntry[]>();
     const ordered: EachEntry[] = [];
 
     list.forEach((item, index) => {
       const key = keyFn ? keyFn(item, index) : typeof item === "object" && item !== null ? item : index;
-      seen.add(key);
-      let entry = entries.get(key);
-      if (entry && (entry.item !== item || entry.index !== index)) {
+      let slot = next.get(key);
+      if (!slot) next.set(key, (slot = []));
+      let entry = entries.get(key)?.[slot.length];
+      // A row is rebuilt when its item changes. Its index only matters if the render function reads it.
+      if (entry && (entry.item !== item || (usesIndex && entry.index !== index))) {
         removeEntry(entry);
-        entries.delete(key);
         entry = undefined;
       }
       if (!entry) {
@@ -327,19 +335,28 @@ export function each<T>(
           untrack(() => normalizeSingle(renderItem(item, index))),
         );
         entry = { item, index, node: created.result, dispose: created.dispose };
-        entries.set(key, entry);
+      } else {
+        entry.index = index;
       }
+      slot.push(entry);
       ordered.push(entry);
     });
 
-    for (const [key, entry] of [...entries]) {
-      if (!seen.has(key)) {
-        removeEntry(entry);
-        entries.delete(key);
-      }
+    const kept = new Set(ordered);
+    for (const slot of entries.values()) {
+      for (const entry of slot) if (!kept.has(entry)) removeEntry(entry);
     }
+    entries = next;
 
-    for (const entry of ordered) insertBefore(anchor, entry.node);
+    // Place rows back to front, and leave a row alone if it is already in the right spot.
+    let reference: ChildNode = anchor;
+    for (let i = ordered.length - 1; i >= 0; i--) {
+      const node = ordered[i].node;
+      if (host || node.nextSibling !== reference || node.parentNode !== reference.parentNode) {
+        insertBefore(reference, node);
+      }
+      reference = node as ChildNode;
+    }
   });
 
   return holder;

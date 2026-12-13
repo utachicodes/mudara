@@ -103,6 +103,14 @@ export function effect(fn: () => void): Dispose {
   return record.dispose;
 }
 
+/**
+ * Run `fn` when the enclosing owner (a mounted root or a rendered branch) is disposed, not when
+ * the current effect re-runs. Use it for state that must survive updates, like keyed list rows.
+ */
+export function onDispose(fn: Dispose): void {
+  if (activeOwner && !activeOwner.disposed) activeOwner.disposers.add(fn);
+}
+
 export function onCleanup(fn: () => void): void {
   activeEffect?.cleanups.push(fn);
 }
