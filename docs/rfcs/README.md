@@ -31,4 +31,4 @@ record.
 
 | Number | Title | Status |
 | --- | --- | --- |
-| None yet | | |
+| 0001 | [Compiler transform for bare local reactivity](0001-compiler-transform.md) | Draft |
