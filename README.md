@@ -325,7 +325,8 @@ npx mudara init
 ```
 
 Creates a starter config, an example screen that passes the audit, an `AGENTS.md` block that
-teaches coding agents the audit loop, and an `audit:ui` script. It asks before writing and
+teaches coding agents the audit loop, and, in a project that already has a `package.json`, an
+`audit:ui` script. It asks before writing and
 never replaces your files without confirmation. See [docs/init.md](docs/init.md).
 
 ## Team config
