@@ -29,7 +29,7 @@ Mudara is not a bundler, CSS engine, JavaScript runtime, or full-stack framework
 4. Fix reported issues from structured evidence.
 5. Rerun the audit until it passes.
 
-The runtime, primitives, in-browser audit, `mudara audit` CLI, `mudara fix`, and an MCP server exist today. The agent skill and framework integrations are tracked in the roadmap below.
+The runtime, primitives, in-browser audit, `mudara audit` CLI, `mudara fix`, MCP server, agent skill, `mudara init`, and the React, Vue and Svelte adapters exist today. See the sections below and [docs/agents.md](docs/agents.md).
 
 ## What ships today
 
@@ -413,40 +413,34 @@ Import `mudara/styles.css` once to load the tokens and primitive styles.
 
 ## Roadmap
 
-Mudara is moving from a single runtime toward a cross-framework guardrail layer. Each item is tracked as a GitHub issue.
+Most items first listed here have shipped. They are documented in the sections above and in `docs/`. Two items remain open: publish to npm (#7) and a compiler spike (#18). Each item is tracked as a GitHub issue.
 
-### Foundation
+### Shipped
 
 - Publish a broken generated-UI fixture corpus (#1)
 - Benchmark audit precision and recall (#2)
 - Add layout geometry checks for overlap, clipping, and overflow (#3)
 - Enrich issues with expected values, observed values, bounding boxes, and fix hints (#4)
-- Publish Mudara to npm and verify the install path (#7)
-
-### Agent workflow
-
 - Add safe autofixes for common audit issues (#5)
 - Add a `mudara audit` CLI with JSON and Markdown reports (#6)
 - Ship an agent skill and setup guide (#8)
 - Add an MCP server for audit and fix tools (#9)
 - Add `mudara init` scaffolding (#10)
 - Add CI reporting for Mudara audits (#13)
-
-### Ecosystem
-
 - Add a Vite plugin (#11)
 - Add an ESLint plugin for generated UI source rules (#12)
 - Add React, Vue, and Svelte adapters and templates (#14)
 - Define a constrained UI spec format for generated screens (#15)
 - Support team custom rules and design token configuration (#16)
+- Add SSR and hydration (#19)
 - Add a browser DevTools panel (#20)
 - Build an example gallery with one-click audited templates (#21)
 - Add contributor, RFC, and community health foundations (#22)
 
-### Runtime depth
+### Still planned
 
+- Publish Mudara to npm and verify the install path (#7)
 - Spike a compiler transform for bare local reactivity (#18)
-- Add SSR and hydration (#19)
 
 ## Status and limitations
 
@@ -459,7 +453,7 @@ Current limitations:
 - The compiler transform for bare local variables is planned.
 - Contrast checks run when computed colors are available in the browser.
 - Layout rules need a real browser; see [Layout rules](#layout-rules).
-- Cross-framework source adapters, agent skill, and `mudara init` are on the roadmap, not shipped yet.
+- React, Vue and Svelte adapters ship, but they hold no state. There is no bridge to framework state, and other frameworks have no adapter. See [docs/frameworks.md](docs/frameworks.md).
 
 ## Development
 
