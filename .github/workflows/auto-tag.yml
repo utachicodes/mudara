@@ -1,0 +1,69 @@
+name: Auto tag release
+
+# When the package version on main is not tagged yet, run full checks, create
+# the matching v* tag, and push it. The tag push triggers Release (release.yml),
+# which runs checks again and publishes to npm.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-tag-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detect version
+        id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git rev-parse "$tag" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag $tag already exists; nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Tag $tag is missing; will check and tag."
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.exists == 'false'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.version.outputs.exists == 'false'
+      - run: npm run bench:runtime:setup
+        if: steps.version.outputs.exists == 'false'
+      - name: Checks before tagging
+        if: steps.version.outputs.exists == 'false'
+        env:
+          MUDARA_REQUIRE_BENCH: "1"
+        run: |
+          npm run build
+          npm test
+          npm run test:browser
+          node --check playground/main.js
+          node bin/mudara.mjs audit playground/index.html --exclude '#broken-example' --fail-on warning --format json --output /dev/null
+      - name: Create and push version tag
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "$tag"
+          git push origin "$tag"
+          echo "Pushed $tag"
