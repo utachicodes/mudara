@@ -280,6 +280,7 @@ export function when(
 }
 
 interface EachEntry {
+  key: unknown;
   item: unknown;
   index: number;
   node: Node;
@@ -289,7 +290,8 @@ interface EachEntry {
 /**
  * Keyed list rendering. A row is reused, and moved if needed, while its key and item
  * reference are stable. It is rebuilt only when its item changes, or when its index changes and
- * the render function declares an index parameter. Removed or replaced items dispose their branch.
+ * the render function declares an index parameter. Removed or replaced items retire first and
+ * dispose at the next microtask, so a same-task swap can still revive them.
  * A key that appears more than once renders once per occurrence.
  */
 export function each<T>(
@@ -310,7 +312,37 @@ export function each<T>(
     entry.node.parentNode?.removeChild(entry.node);
   };
 
+  // Removed rows retire instead of disposing at once. Disposal waits for
+  // a microtask, so writes in the same synchronous task (an unbatched
+  // swap) can revive the entry and move its node instead of rebuilding
+  // it. The node detaches immediately; only branch disposal is deferred.
+  let retired: EachEntry[] = [];
+  let flushScheduled = false;
+  const flushRetired = (): void => {
+    flushScheduled = false;
+    const pending = retired;
+    retired = [];
+    for (const entry of pending) removeEntry(entry);
+  };
+  const retireEntry = (entry: EachEntry): void => {
+    entry.node.parentNode?.removeChild(entry.node);
+    if (!retired.includes(entry)) retired.push(entry);
+    if (!flushScheduled) {
+      flushScheduled = true;
+      queueMicrotask(flushRetired);
+    }
+  };
+  const reviveEntry = (key: unknown, item: T, index: number): EachEntry | undefined => {
+    const at = retired.findIndex(
+      (entry) => entry.key === key && entry.item === item && (!usesIndex || entry.index === index),
+    );
+    if (at < 0) return undefined;
+    const [entry] = retired.splice(at, 1);
+    return entry;
+  };
+
   onDispose(() => {
+    flushRetired();
     for (const slot of entries.values()) for (const entry of slot) removeEntry(entry);
     entries.clear();
   });
@@ -327,14 +359,15 @@ export function each<T>(
       let entry = entries.get(key)?.[slot.length];
       // A row is rebuilt when its item changes. Its index only matters if the render function reads it.
       if (entry && (entry.item !== item || (usesIndex && entry.index !== index))) {
-        removeEntry(entry);
+        retireEntry(entry);
         entry = undefined;
       }
+      if (!entry) entry = reviveEntry(key, item, index);
       if (!entry) {
         const created = createOwner(() =>
           untrack(() => normalizeSingle(renderItem(item, index))),
         );
-        entry = { item, index, node: created.result, dispose: created.dispose };
+        entry = { key, item, index, node: created.result, dispose: created.dispose };
       } else {
         entry.index = index;
       }
@@ -344,7 +377,7 @@ export function each<T>(
 
     const kept = new Set(ordered);
     for (const slot of entries.values()) {
-      for (const entry of slot) if (!kept.has(entry)) removeEntry(entry);
+      for (const entry of slot) if (!kept.has(entry)) retireEntry(entry);
     }
     entries = next;
 

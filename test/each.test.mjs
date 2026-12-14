@@ -79,6 +79,42 @@ test("an unbatched swap leaves no stray node behind", () => {
   assert.equal(root.querySelector("ul").children.length, 0, "clearing leaves nothing behind");
 });
 
+test("an unbatched swap keeps both DOM nodes (issue #53)", () => {
+  const ui = state({ rows: rowsOf(5) });
+  const root = list(ui, (row) => h("li", () => row.label));
+  const before = [...root.querySelectorAll("li")];
+  const rows = ui.rows;
+  const t = rows[1];
+  rows[1] = rows[3];
+  rows[3] = t;
+  const after = [...root.querySelectorAll("li")];
+  assert.deepEqual(texts(root), ["r1", "r4", "r3", "r2", "r5"]);
+  assert.equal(after[1], before[3], "the row moved to index 1 kept its node");
+  assert.equal(after[3], before[1], "the row moved to index 3 kept its node");
+});
+
+test("removed rows detach at once but dispose at the microtask", async () => {
+  const ui = state({ rows: rowsOf(3) });
+  let runs = 0;
+  const root = list(ui, (row) => {
+    effect(() => {
+      void row.label;
+      runs++;
+    });
+    return h("li", () => row.label);
+  });
+  assert.equal(runs, 3);
+  const removed = ui.rows[0];
+  ui.rows.splice(0, 1);
+  assert.deepEqual(texts(root), ["r2", "r3"], "the node leaves the list immediately");
+  removed.label = "changed";
+  assert.equal(runs, 4, "the retired row still lives within the same task");
+  await Promise.resolve();
+  await Promise.resolve();
+  removed.label = "changed again";
+  assert.equal(runs, 4, "the retired row is disposed at the microtask");
+});
+
 test("a key that appears twice renders twice, and both go away together", () => {
   const ui = state({ rows: [{ id: 1, label: "a" }, { id: 1, label: "b" }, { id: 2, label: "c" }] });
   const root = list(ui, (row) => h("li", () => row.label));
