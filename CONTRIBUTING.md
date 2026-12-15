@@ -11,26 +11,26 @@ You need Node 22 or later and npm.
 ```sh
 git clone https://github.com/utachicodes/mudara.git
 cd mudara
-npm ci
-npm test
+bun install --frozen-lockfile
+bun run test
 ```
 
-`npm test` builds the package and runs every test. If it passes, your setup works.
+`bun run test` builds the package and runs every test. If it passes, your setup works.
 
 Other commands:
 
 | Command | What it does |
 | --- | --- |
-| `npm run build` | Compile `src/` to `dist/` and copy the styles |
-| `npm run typecheck` | Type-check without writing files |
-| `npm test` | Build, then run all tests |
-| `npm run fixtures` | Run the broken-UI fixture corpus and print rule coverage |
-| `npm run fixtures:browser` | Run the corpus in Chrome, including the layout rules |
-| `npm run test:browser` | Run the browser tests (needs Chrome, or set `MUDARA_CHROME`) |
-| `npm run benchmark` | Measure the audit's precision and recall and rewrite `docs/benchmark/` |
-| `npm run dev` | Serve the playground at http://localhost:5173/playground/ |
+| `bun run build` | Compile `src/` to `dist/` and copy the styles |
+| `bun run typecheck` | Type-check without writing files |
+| `bun run test` | Build, then run all tests |
+| `bun run fixtures` | Run the broken-UI fixture corpus and print rule coverage |
+| `bun run fixtures:browser` | Run the corpus in Chrome, including the layout rules |
+| `bun run test:browser` | Run the browser tests (needs Chrome, or set `MUDARA_CHROME`) |
+| `bun run benchmark` | Measure the audit's precision and recall and rewrite `docs/benchmark/` |
+| `bun run dev` | Serve the playground at http://localhost:5173/playground/ |
 
-If port 5173 is taken, run `PORT=5199 npm run dev`.
+If port 5173 is taken, run `PORT=5199 bun run dev`.
 
 ## Project layout
 
@@ -57,7 +57,7 @@ If port 5173 is taken, run `PORT=5199 npm run dev`.
 1. Fork the repository and create a branch from `main`, for example `fix/select-padding` or `feat/overflow-rule`.
 2. Make the change. Keep it focused on one issue.
 3. Add or update tests. A new audit rule also needs a fixture in `fixtures/` and an entry in `AUDIT_RULES`.
-4. Run `npm test` and `npm run typecheck`. Both must pass. For layout rules, also run `npm run test:browser`. If you change a rule, run `npm run benchmark` and commit the regenerated report.
+4. Run `bun run test` and `bun run typecheck`. Both must pass. For layout rules, also run `bun run test:browser`. If you change a rule, run `bun run benchmark` and commit the regenerated report.
 5. Update the README when you change public behavior or the API.
 
 ### Commit messages
