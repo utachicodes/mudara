@@ -29,16 +29,16 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-          cache: npm
-      - run: npm ci
-      - run: npm run bench:runtime:setup
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run bench:runtime:setup
       - name: Checks before publish
         env:
           MUDARA_REQUIRE_BENCH: "1"
         run: |
-          npm run build
+          bun run build
           npm test
-          npm run test:browser
+          bun run test:browser
           node --check playground/main.js
           node bin/mudara.mjs audit playground/index.html --exclude '#broken-example' --fail-on warning --format json --output /dev/null
       - name: Verify tag matches package version

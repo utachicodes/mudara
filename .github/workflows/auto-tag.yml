@@ -41,19 +41,20 @@ jobs:
         if: steps.version.outputs.exists == 'false'
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: oven-sh/setup-bun@v2
         if: steps.version.outputs.exists == 'false'
-      - run: npm run bench:runtime:setup
+      - run: bun install --frozen-lockfile
+        if: steps.version.outputs.exists == 'false'
+      - run: bun run bench:runtime:setup
         if: steps.version.outputs.exists == 'false'
       - name: Checks before tagging
         if: steps.version.outputs.exists == 'false'
         env:
           MUDARA_REQUIRE_BENCH: "1"
         run: |
-          npm run build
-          npm test
-          npm run test:browser
+          bun run build
+          bun run test
+          bun run test:browser
           node --check playground/main.js
           node bin/mudara.mjs audit playground/index.html --exclude '#broken-example' --fail-on warning --format json --output /dev/null
       - name: Create and push version tag

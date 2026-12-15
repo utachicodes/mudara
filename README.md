@@ -64,8 +64,8 @@ Mudara is not published to npm yet. Clone the repository and run the playground 
 ```sh
 git clone https://github.com/utachicodes/mudara.git
 cd mudara
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Open the playground:
@@ -77,7 +77,7 @@ http://localhost:5173/playground/
 If port 5173 is taken, choose another port:
 
 ```sh
-PORT=5199 npm run dev
+PORT=5199 bun run dev
 ```
 
 ## Example
@@ -203,7 +203,7 @@ Current checks:
 - `layout-overlap`
 - `select-text-collision`
 
-The codes are exported as `AUDIT_RULES`. Every rule is exercised by the broken-UI corpus in [`fixtures/`](fixtures/README.md); run it with `npm run fixtures`, or `npm run fixtures:browser` to include the layout rules.
+The codes are exported as `AUDIT_RULES`. Every rule is exercised by the broken-UI corpus in [`fixtures/`](fixtures/README.md); run it with `bun run fixtures`, or `bun run fixtures:browser` to include the layout rules.
 
 ### Contrast
 
@@ -250,9 +250,9 @@ Limitations:
 
 ### Accuracy
 
-How the runtime compares with Solid, Ripple, and React on bundle size, startup, update latency, and memory is in [docs/benchmarks/runtime.md](docs/benchmarks/runtime.md), with the method, raw data, and caveats. Rerun it with `npm run bench:runtime`.
+How the runtime compares with Solid, Ripple, and React on bundle size, startup, update latency, and memory is in [docs/benchmarks/runtime.md](docs/benchmarks/runtime.md), with the method, raw data, and caveats. Rerun it with `bun run bench:runtime`.
 
-How well the audit finds seeded defects, and how often it is wrong on clean pages, is measured by a benchmark you can rerun with `npm run benchmark`. The latest results, the method, and the known gaps are in [docs/benchmark](docs/benchmark/README.md).
+How well the audit finds seeded defects, and how often it is wrong on clean pages, is measured by a benchmark you can rerun with `bun run benchmark`. The latest results, the method, and the known gaps are in [docs/benchmark](docs/benchmark/README.md).
 
 
 ## Lint source with ESLint
@@ -293,7 +293,7 @@ For coding agents that speak MCP, `mudara-mcp` exposes the audit, a dry-run fix,
 
 ## Examples
 
-The [gallery](https://mudara.utachi.website/gallery/) has a form, a settings screen, a table, a dashboard and an internal tool. Each one is rendered and audited live in your browser, links its source, and explains the patterns it uses. Two are broken on purpose, to show what a rule catches. Run it locally with `npm run dev` and open `/gallery/`.
+The [gallery](https://mudara.utachi.website/gallery/) has a form, a settings screen, a table, a dashboard and an internal tool. Each one is rendered and audited live in your browser, links its source, and explains the patterns it uses. Two are broken on purpose, to show what a rule catches. Run it locally with `bun run dev` and open `/gallery/`.
 
 ## UI specs
 
@@ -459,12 +459,12 @@ Current limitations:
 ## Development
 
 ```sh
-npm run build
-npm test
-npm run fixtures
-npm run test:browser
-npm run benchmark
-npm run dev
+bun run build
+bun run test
+bun run fixtures
+bun run test:browser
+bun run benchmark
+bun run dev
 ```
 
 To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md). Larger changes go through the [RFC process](docs/rfcs/README.md), and decisions are described in [GOVERNANCE.md](GOVERNANCE.md).
