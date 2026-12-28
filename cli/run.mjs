@@ -87,6 +87,16 @@ async function launch(chromium, browser) {
  */
 export async function auditTargets(targets, options) {
   const servers = new Map();
+  // Close the local servers however the run ends. A server left listening keeps the
+  // process alive, so a failed run would print its error and then never exit.
+  try {
+    return await auditWithServers(targets, options, servers);
+  } finally {
+    for (const server of servers.values()) server.close();
+  }
+}
+
+async function auditWithServers(targets, options, servers) {
   const resolved = [];
   for (const target of targets) {
     if (/^https?:\/\//i.test(target)) {
@@ -170,7 +180,6 @@ export async function auditTargets(targets, options) {
     return results;
   } finally {
     await browser.close();
-    for (const server of servers.values()) server.close();
   }
 }
 
