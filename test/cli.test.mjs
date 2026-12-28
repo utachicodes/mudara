@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { UsageError, parseCli } from "../cli/args.mjs";
 import { main } from "../cli/main.mjs";
 import { buildReport, exitCodeFor, renderMarkdown, renderReport } from "../cli/report.mjs";
 import { validate } from "./schema.mjs";
 
+const root = fileURLToPath(new URL("..", import.meta.url));
 const schema = JSON.parse(readFileSync(new URL("../schema/audit-report.schema.json", import.meta.url), "utf8"));
 const options = { width: 1280, height: 800, root: "body", exclude: [], failOn: "error" };
 
@@ -139,5 +145,83 @@ test("help and version exit 0, usage errors and missing files exit 2", async () 
     const { io, output } = capture();
     assert.equal(await main(argv, io), code, argv.join(" "));
     assert.match(output[where], pattern);
+  }
+});
+
+/** Run the real CLI binary and require it to exit before the deadline. */
+async function runCli(args, timeoutMs = 4000) {
+  const child = spawn(process.execPath, [join(root, "bin", "mudara.mjs"), ...args], {
+    cwd: root,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let out = "";
+  let err = "";
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => (out += chunk));
+  child.stderr.on("data", (chunk) => (err += chunk));
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    child.kill("SIGKILL");
+  }, timeoutMs);
+  const code = await new Promise((done, fail) => {
+    child.once("error", fail);
+    child.once("close", done);
+  });
+  clearTimeout(timer);
+  return { code, out, err, timedOut };
+}
+
+test("startup errors exit promptly instead of leaking local servers", async () => {
+  const result = await runCli(["audit", "fixtures/clean-form.html", "--browser", "/nonexistent"]);
+  assert.equal(result.timedOut, false, `CLI hung after startup error: ${result.err}`);
+  assert.equal(result.code, 2, result.err);
+  assert.match(result.err, /could not start Chrome/);
+});
+
+test("startup errors close servers for every file root", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "mudara-cli-"));
+  try {
+    const first = join(dir, "a");
+    const second = join(dir, "b");
+    await mkdir(first);
+    await mkdir(second);
+    await writeFile(join(first, "one.html"), "<!doctype html><html><body></body></html>");
+    await writeFile(join(second, "two.html"), "<!doctype html><html><body></body></html>");
+    const result = await runCli([
+      "audit", join(first, "one.html"), join(second, "two.html"), "--browser", "/nonexistent",
+    ]);
+    assert.equal(result.timedOut, false, `CLI hung with multiple servers: ${result.err}`);
+    assert.equal(result.code, 2, result.err);
+    assert.match(result.err, /could not start Chrome/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("target validation errors after a server starts do not leak the server", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "mudara-cli-"));
+  try {
+    const outside = join(dir, "outside.html");
+    await writeFile(outside, "<!doctype html><html><body></body></html>");
+    const result = await runCli(["audit", "fixtures/clean-form.html", outside, "--serve", "fixtures"]);
+    assert.equal(result.timedOut, false, `CLI hung after target error: ${result.err}`);
+    assert.equal(result.code, 2, result.err);
+    assert.match(result.err, /outside the --serve directory/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("fix and spec audit exit promptly on startup errors with file targets", async () => {
+  for (const args of [
+    ["fix", "fixtures/clean-form.html", "--browser", "/nonexistent"],
+    ["spec", "audit", "examples/specs/task-form.json", "--browser", "/nonexistent"],
+  ]) {
+    const result = await runCli(args);
+    assert.equal(result.timedOut, false, `CLI hung for ${args[0]}: ${result.err}`);
+    assert.equal(result.code, 2, `${args.join(" ")}: ${result.err}`);
+    assert.match(result.err, /could not start Chrome/);
   }
 });

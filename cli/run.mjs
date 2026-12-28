@@ -51,6 +51,13 @@ function startServer(root, overrides) {
   });
 }
 
+function closeServer(server) {
+  return new Promise((done) => {
+    server.close(done);
+    server.closeAllConnections?.();
+  });
+}
+
 /** The audit source, stripped of its module syntax so it can run in any page. */
 async function auditScript() {
   const source = await readFile(join(here, "..", "dist", "audit.js"), "utf8").catch(() => {
@@ -88,35 +95,36 @@ async function launch(chromium, browser) {
 export async function auditTargets(targets, options) {
   const servers = new Map();
   const resolved = [];
-  for (const target of targets) {
-    if (/^https?:\/\//i.test(target)) {
-      resolved.push({ target, openUrl: target, url: target });
-      continue;
-    }
-    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(target)) {
-      throw new RuntimeError(`unsupported target "${target}". Use http(s) URLs or HTML file paths.`);
-    }
-    const file = resolve(target);
-    const info = await stat(file).catch(() => null);
-    if (!info?.isFile() && !options.overrides?.has(file)) throw new RuntimeError(`file not found: ${target}`);
-    const cwd = process.cwd();
-    const inside = file === cwd || file.startsWith(cwd + sep);
-    const root = options.serve ? resolve(options.serve) : inside ? cwd : resolve(file, "..");
-    const within = relative(root, file);
-    if (within.startsWith("..")) throw new RuntimeError(`${target} is outside the --serve directory ${root}`);
-    if (!servers.has(root)) servers.set(root, await startServer(root, options.overrides));
-    const { port } = servers.get(root).address();
-    resolved.push({
-      target,
-      openUrl: `http://127.0.0.1:${port}/${within.split(sep).map(encodeURIComponent).join("/")}`,
-      url: null,
-    });
-  }
-
-  const script = await auditScript();
-  const chromium = await loadChromium();
-  const browser = await launch(chromium, options.browser);
+  let browser;
   try {
+    for (const target of targets) {
+      if (/^https?:\/\//i.test(target)) {
+        resolved.push({ target, openUrl: target, url: target });
+        continue;
+      }
+      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(target)) {
+        throw new RuntimeError(`unsupported target "${target}". Use http(s) URLs or HTML file paths.`);
+      }
+      const file = resolve(target);
+      const info = await stat(file).catch(() => null);
+      if (!info?.isFile() && !options.overrides?.has(file)) throw new RuntimeError(`file not found: ${target}`);
+      const cwd = process.cwd();
+      const inside = file === cwd || file.startsWith(cwd + sep);
+      const root = options.serve ? resolve(options.serve) : inside ? cwd : resolve(file, "..");
+      const within = relative(root, file);
+      if (within.startsWith("..")) throw new RuntimeError(`${target} is outside the --serve directory ${root}`);
+      if (!servers.has(root)) servers.set(root, await startServer(root, options.overrides));
+      const { port } = servers.get(root).address();
+      resolved.push({
+        target,
+        openUrl: `http://127.0.0.1:${port}/${within.split(sep).map(encodeURIComponent).join("/")}`,
+        url: null,
+      });
+    }
+
+    const script = await auditScript();
+    const chromium = await loadChromium();
+    browser = await launch(chromium, options.browser);
     const results = [];
     for (const { target, openUrl, url } of resolved) {
       const page = await browser.newPage({ viewport: { width: options.width, height: options.height } });
@@ -169,8 +177,11 @@ export async function auditTargets(targets, options) {
     }
     return results;
   } finally {
-    await browser.close();
-    for (const server of servers.values()) server.close();
+    try {
+      if (browser) await browser.close();
+    } finally {
+      await Promise.all([...servers.values()].map(closeServer));
+    }
   }
 }
 
